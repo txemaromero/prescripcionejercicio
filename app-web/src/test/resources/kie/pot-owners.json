@@ -1,0 +1,26 @@
+{
+  "task-summary" : [ {
+    "task-id" : 168,
+    "task-name" : "Evaluación médica",
+    "task-subject" : "",
+    "task-description" : "",
+    "task-status" : "Ready",
+    "task-priority" : 0,
+    "task-is-skipable" : false,
+    "task-actual-owner" : null,
+    "task-created-by" : null,
+    "task-created-on" : {
+  "java.util.Date" : 1796119468022
+},
+    "task-activation-time" : {
+  "java.util.Date" : 1796119468022
+},
+    "task-expiration-time" : null,
+    "task-proc-inst-id" : 143,
+    "task-proc-def-id" : "exercise-prescription.PrescripcionEjercicio",
+    "task-container-id" : "exercise-prescription_1.0.0-SNAPSHOT",
+    "task-parent-id" : -1,
+    "correlation-key" : "143",
+    "process-type" : 1
+  } ]
+}

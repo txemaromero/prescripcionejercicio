@@ -1,0 +1,192 @@
+# Construye las imágenes, levanta toda la pila con Docker Compose (perfiles apps y observabilidad) siguiendo los
+# pasos de instalación del README, pasa el checklist E2E contra los contenedores, comprueba después la observabilidad
+# (métricas, trazas y logs de ese tráfico) y recorre el proceso completo en un navegador real (Playwright), en los
+# dos modos de autenticación:
+#   bd:   usuarios de PostgreSQL; KIE Server como wbadmin con el userId de cada usuario.
+#   oidc: Keycloak (perfil keycloak); KIE Server valida el token de cada usuario o de la cuenta de servicio.
+name: Contenedores y E2E
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: contenedores-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e-contenedores:
+    name: Imágenes, Compose y checklist E2E (modo ${{ matrix.modo }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        modo: [bd, oidc]
+    env:
+      COMPOSE_E2E: -f docker-compose.yml -f scripts/e2e/docker-compose.e2e.yml --profile apps --profile observabilidad ${{ matrix.modo == 'oidc' && '--profile keycloak' || '' }}
+      RESUMEN_API_KEY: clave-ci-e2e
+      SEGURIDAD_MODO: ${{ matrix.modo }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # Las imágenes, los servicios y Chromium dejan el disco del ejecutor por encima del 90 %, el umbral a partir del
+      # cual el ingestor de Loki rechaza las escrituras («Ingester is shutting down»): se borran herramientas
+      # preinstaladas que este job no usa
+      - name: Espacio en disco del ejecutor
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - name: Configuración con el modo, la clave de la API de CI, trazas y el fichero del sumidero SMTP
+        run: |
+          sed -e "s/^RESUMEN_API_KEY=.*/RESUMEN_API_KEY=${RESUMEN_API_KEY}/" \
+              -e "s/^SEGURIDAD_MODO=.*/SEGURIDAD_MODO=${SEGURIDAD_MODO}/" \
+              -e "s/^TRAZAS_EXPORTAR=.*/TRAZAS_EXPORTAR=true/" .env.example > .env
+          mkdir -p scripts/e2e/salida
+          : > scripts/e2e/salida/correos.txt
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # Maven Central limita las descargas de los ejecutores de GitHub (429). Las dependencias se descargan una vez en
+      # el ejecutor (con reintentos que alternan Maven Central y su espejo de Google), se guardan en una caché propia
+      # de este workflow y las imágenes parten de ese repositorio: su construcción no pide nada a Maven Central
+      - name: Repositorio Maven de la CI (caché)
+        id: cache-maven
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-contenedores-${{ hashFiles('proceso-bpmn/pom.xml', 'app-web/pom.xml', 'resumen-api/pom.xml', '**/maven-wrapper.properties') }}
+          restore-keys: maven-contenedores-
+
+      - name: Dependencias de las imágenes en el ejecutor (Maven Central o su espejo, con reintentos)
+        run: |
+          bash .github/maven-con-reintentos.sh proceso-bpmn -q install -DskipTests
+          bash .github/maven-con-reintentos.sh app-web -q package -DskipTests
+          bash .github/maven-con-reintentos.sh resumen-api -q package -DskipTests
+
+      - name: Guardado del repositorio Maven en la caché
+        if: steps.cache-maven.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: ${{ steps.cache-maven.outputs.cache-primary-key }}
+
+      - name: Construcción de las imágenes (Maven dentro de Docker, a partir del repositorio del ejecutor)
+        run: docker compose $COMPOSE_E2E -f scripts/e2e/docker-compose.repositorio-maven.yml build
+
+      - name: Arranque de la pila y espera a que todos los servicios estén sanos
+        run: docker compose $COMPOSE_E2E up -d --wait --wait-timeout 1200
+
+      - name: Verificación de la infraestructura
+        run: |
+          for i in $(seq 1 60); do
+            [ "$(curl -s -o /dev/null -w '%{http_code}' -L http://localhost:8080/business-central/)" = 200 ] && break
+            sleep 10
+          done
+          bash scripts/verificar-infra.sh
+
+      - name: Despliegue del kjar en KIE Server y prueba de humo (identidad por token en modo oidc)
+        id: kjar
+        run: |
+          bash scripts/deploy-kjar.sh
+          bash scripts/verificar-kie.sh
+
+      - name: Proxy HTTPS (Caddy) delante de app-web (y de Keycloak en modo oidc)
+        run: bash scripts/e2e/verificar-https.sh
+
+      # Los pasos siguientes son independientes: se ejecutan aunque falle alguno anterior, si el kjar está desplegado
+      - name: Contenedores de las apps sanos, sin root y con logs ECS
+        if: ${{ !cancelled() && steps.kjar.outcome == 'success' }}
+        run: |
+          for s in app-web resumen-api; do
+            salud=$(docker inspect -f '{{.State.Health.Status}}' "prescripcion-$s")
+            usuario=$(docker compose $COMPOSE_E2E exec -T "$s" id -un)
+            echo "$s: salud=$salud usuario=$usuario"
+            if [ "$salud" != healthy ] || [ "$usuario" != app ]; then exit 1; fi
+            docker compose $COMPOSE_E2E logs --no-log-prefix --no-color "$s" > "$s.log"
+            grep -m1 '^{' "$s.log" > linea.json
+            python3 - <<'EOF'
+          import json
+          d = json.load(open("linea.json"))
+          nivel = d.get("log.level") or d.get("log", {}).get("level")
+          version = d.get("ecs.version") or d.get("ecs", {}).get("version")
+          assert "@timestamp" in d and nivel and version, d
+          print("  log ECS %s:" % version, d["@timestamp"], nivel, d.get("message", "")[:80])
+          EOF
+          done
+
+      - name: Checklist E2E contra los contenedores
+        if: ${{ !cancelled() && steps.kjar.outcome == 'success' }}
+        run: |
+          # Modo oidc: la raíz del proxy para el login en https://localhost/auth y el secreto para los tokens
+          docker compose $COMPOSE_E2E exec -T proxy cat /data/caddy/pki/authorities/local/root.crt > caddy-raiz.crt
+          set -a; source .env; set +a
+          E2E_CA="$PWD/caddy-raiz.crt" python3 scripts/e2e/checklist_e2e.py scripts/e2e/salida/correos.txt
+
+      - name: Observabilidad (mejora 17) con el tráfico del checklist
+        if: ${{ !cancelled() && steps.kjar.outcome == 'success' }}
+        run: bash scripts/e2e/verificar-observabilidad.sh
+
+      - uses: actions/setup-python@v6
+        if: ${{ !cancelled() && steps.kjar.outcome == 'success' }}
+        with:
+          python-version: '3.13'
+
+      - name: Recorrido en el navegador por el proxy HTTPS (Playwright, mejora 18), con capturas
+        if: ${{ !cancelled() && steps.kjar.outcome == 'success' }}
+        run: |
+          pip install --quiet playwright==1.64.0
+          # Chromium y sus paquetes del sistema (apt): hasta 3 intentos, por los fallos puntuales de los espejos de Ubuntu
+          for intento in 1 2 3; do
+            python -m playwright install --with-deps chromium && break
+            echo "Instalación de Chromium fallida (intento $intento); reintento en $((intento * 20)) s"
+            sleep $((intento * 20))
+            sudo apt-get update -q || true
+          done
+          set -a; source .env; set +a
+          E2E_CAPTURAS=salida-ci/capturas python scripts/e2e/navegador_e2e.py scripts/e2e/salida/correos.txt
+
+      - name: Bases de datos separadas y copias de seguridad restaurables (mejora 19)
+        if: ${{ !cancelled() && steps.kjar.outcome == 'success' }}
+        run: bash scripts/e2e/verificar-bases-y-copias.sh
+
+      - name: Diagnóstico
+        if: failure()
+        run: |
+          docker compose $COMPOSE_E2E ps -a
+          docker compose $COMPOSE_E2E logs --tail 200 --no-color app-web resumen-api smtp-sumidero postgres-admin
+          docker compose $COMPOSE_E2E logs --tail 80 --no-color kie
+          docker compose $COMPOSE_E2E logs --tail 40 --no-color prometheus loki tempo alloy grafana
+          if [ "$SEGURIDAD_MODO" = oidc ]; then docker compose $COMPOSE_E2E logs --tail 80 --no-color keycloak; fi
+
+      - name: Recogida de logs y correos capturados
+        if: always()
+        run: |
+          mkdir -p salida-ci
+          docker compose $COMPOSE_E2E ps -a > salida-ci/ps.txt 2>&1 || true
+          df -h / >> salida-ci/ps.txt 2>&1 || true
+          for s in kie kafka postgres postgres-admin resumen-api app-web proxy smtp-sumidero keycloak prometheus loki tempo alloy grafana; do
+            docker compose $COMPOSE_E2E logs --no-color "$s" > "salida-ci/$s.log" 2>&1 || true
+          done
+          cp scripts/e2e/salida/correos.txt salida-ci/ 2>/dev/null || true
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: logs-contenedores-${{ matrix.modo }}
+          path: salida-ci/
+          retention-days: 14

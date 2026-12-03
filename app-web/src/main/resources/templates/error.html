@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Error')}"></head>
+<body>
+<main class="contenedor">
+    <header th:replace="~{fragments :: cabecera(|Error ${status}|, ${error})}"></header>
+    <section class="tarjeta">
+        <div class="mensaje mensaje-error">Se ha producido un error al procesar la petición.</div>
+    </section>
+    <nav th:replace="~{fragments :: navegacion}"></nav>
+</main>
+</body>
+</html>

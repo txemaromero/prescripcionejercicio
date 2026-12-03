@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Iniciar sesión')}"></head>
+<body>
+<main class="contenedor login">
+    <header th:replace="~{fragments :: cabecera('Prescripción de ejercicio físico', 'Acceso para profesionales')}"></header>
+
+    <div th:if="${param.error}" class="mensaje mensaje-error"
+         th:text="${modoOidc} ? 'No se pudo iniciar sesión con el proveedor de identidad.' : 'Usuario o contraseña incorrectos.'">
+        Usuario o contraseña incorrectos.</div>
+    <div th:if="${param.bloqueado}" class="mensaje mensaje-error">Demasiados intentos fallidos. Vuelve a
+        intentarlo dentro de unos minutos.</div>
+    <div th:if="${param.logout}" class="mensaje mensaje-exito">Has cerrado la sesión correctamente.</div>
+
+    <section class="tarjeta" th:if="${modoOidc}">
+        <h2>Iniciar sesión</h2>
+        <p>El acceso de los profesionales se gestiona con el proveedor de identidad (Keycloak).</p>
+        <div class="acciones">
+            <a class="boton boton-primario" th:href="@{/oauth2/authorization/keycloak}">Iniciar sesión</a>
+        </div>
+    </section>
+
+    <section class="tarjeta" th:unless="${modoOidc}">
+        <h2>Iniciar sesión</h2>
+        <form th:action="@{/login}" method="post">
+            <div class="campo">
+                <label for="username">Usuario</label>
+                <input type="text" id="username" name="username" autocomplete="username" required autofocus>
+            </div>
+            <div class="campo">
+                <label for="password">Contraseña</label>
+                <input type="password" id="password" name="password" autocomplete="current-password" required>
+            </div>
+            <div class="acciones">
+                <button type="submit" class="boton boton-primario">Entrar</button>
+            </div>
+        </form>
+    </section>
+</main>
+</body>
+</html>

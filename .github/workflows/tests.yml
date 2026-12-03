@@ -1,0 +1,114 @@
+# Tests automatizados de los tres módulos, con los mismos comandos que el README («Pruebas automatizadas»).
+# La salida de cada test va a su informe (target/surefire-reports), que se adjunta si algo falla.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MAVEN_ARGS: -B -Dmaven.test.redirectTestOutputToFile=true
+
+jobs:
+  proceso-y-app-web:
+    name: proceso-bpmn y app-web
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Dependencias de proceso-bpmn (hasta 4 intentos alternando Maven Central y su espejo, por sus límites)
+        run: bash .github/maven-con-reintentos.sh proceso-bpmn -q dependency:go-offline
+
+      - name: proceso-bpmn (tests jbpm-test e instalación del kjar, del que depende app-web)
+        run: sh ./proceso-bpmn/mvnw -f proceso-bpmn install
+
+      - name: Dependencias de app-web (hasta 4 intentos alternando Maven Central y su espejo, por sus límites)
+        run: bash .github/maven-con-reintentos.sh app-web -q dependency:go-offline
+
+      - name: app-web
+        run: sh ./app-web/mvnw -f app-web verify
+
+      - name: Resumen
+        if: always()
+        run: python3 .github/resumen_tests.py proceso-bpmn app-web >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: informes-proceso-y-app-web
+          path: |
+            proceso-bpmn/target/surefire-reports/
+            app-web/target/surefire-reports/
+          retention-days: 14
+
+  resumen-api:
+    name: resumen-api
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Dependencias de resumen-api (hasta 4 intentos alternando Maven Central y su espejo, por sus límites)
+        run: bash .github/maven-con-reintentos.sh resumen-api -q dependency:go-offline
+
+      - name: resumen-api
+        run: sh ./resumen-api/mvnw -f resumen-api verify
+
+      - name: Resumen
+        if: always()
+        run: python3 .github/resumen_tests.py resumen-api >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: informes-resumen-api
+          path: resumen-api/target/surefire-reports/
+          retention-days: 14
+
+  estudio-apache-kie:
+    name: Estudio de Apache KIE (el BPMN del proyecto en Apache KIE 10.2)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Copia adaptada del BPMN (estudios/apache-kie/prueba/adaptar_bpmn.py)
+        run: python3 estudios/apache-kie/prueba/adaptar_bpmn.py
+
+      - name: Dependencias de la prueba (hasta 4 intentos alternando Maven Central y su espejo, por sus límites)
+        run: bash .github/maven-con-reintentos.sh estudios/apache-kie/prueba -q dependency:go-offline
+
+      - name: Prueba con Apache KIE 10.2
+        run: sh ./estudios/apache-kie/prueba/mvnw -f estudios/apache-kie/prueba test
+
+      - name: Resumen
+        if: always()
+        run: python3 .github/resumen_tests.py estudios/apache-kie/prueba >> "$GITHUB_STEP_SUMMARY"

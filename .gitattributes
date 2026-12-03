@@ -1,0 +1,8 @@
+# Finales de línea coherentes en cualquier sistema (scripts y .env se ejecutan con bash)
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.jar binary
+*.png binary
+*.pdf binary
+*.webp binary

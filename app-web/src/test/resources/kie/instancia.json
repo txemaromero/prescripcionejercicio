@@ -1,0 +1,44 @@
+{
+  "process-instance-id" : 143,
+  "process-id" : "exercise-prescription.PrescripcionEjercicio",
+  "process-name" : "PrescripcionEjercicio",
+  "process-version" : "1.0",
+  "process-instance-state" : 1,
+  "container-id" : "exercise-prescription_1.0.0-SNAPSHOT",
+  "initiator" : "wbadmin",
+  "start-date" : {
+  "java.util.Date" : 1796119467930
+},
+  "process-instance-desc" : "PrescripcionEjercicio",
+  "correlation-key" : "143",
+  "parent-instance-id" : -1,
+  "sla-compliance" : 0,
+  "sla-due-date" : null,
+  "active-user-tasks" : {
+    "task-summary" : [ {
+      "task-id" : 169,
+      "task-name" : "Evaluación física",
+      "task-subject" : "",
+      "task-description" : "",
+      "task-status" : "Ready",
+      "task-priority" : 0,
+      "task-is-skipable" : null,
+      "task-actual-owner" : "",
+      "task-created-by" : "",
+      "task-created-on" : {
+  "java.util.Date" : 1796119469620
+},
+      "task-activation-time" : {
+  "java.util.Date" : 1796119469620
+},
+      "task-expiration-time" : null,
+      "task-proc-inst-id" : 143,
+      "task-proc-def-id" : "exercise-prescription.PrescripcionEjercicio",
+      "task-container-id" : "exercise-prescription_1.0.0-SNAPSHOT",
+      "task-parent-id" : null,
+      "correlation-key" : null,
+      "process-type" : null
+    } ]
+  },
+  "process-instance-variables" : null
+}

@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${titulo})}"></head>
+<body>
+<main class="contenedor">
+    <header th:replace="~{fragments :: cabecera(${titulo}, 'Cita de revisión con fisioterapia')}"></header>
+    <section class="tarjeta">
+        <p th:if="${valido}">Hola <strong th:text="${nombre}">paciente</strong>,</p>
+        <div th:class="${valido} ? 'mensaje mensaje-exito' : 'mensaje mensaje-error'" th:text="${mensaje}">Mensaje</div>
+        <p class="ayuda" th:if="${nota}" th:text="${nota}">Nota</p>
+        <div class="acciones" th:if="${calendario}">
+            <a th:href="@{${calendario}}" class="boton boton-secundario">Añadir la cita a mi calendario (.ics)</a>
+        </div>
+    </section>
+</main>
+</body>
+</html>

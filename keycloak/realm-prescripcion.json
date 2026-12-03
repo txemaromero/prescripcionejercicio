@@ -1,0 +1,90 @@
+{
+  "realm": "prescripcion",
+  "displayName": "Prescripción de ejercicio físico",
+  "enabled": true,
+  "sslRequired": "external",
+  "bruteForceProtected": true,
+  "failureFactor": 5,
+  "waitIncrementSeconds": 900,
+  "maxFailureWaitSeconds": 900,
+  "maxDeltaTimeSeconds": 900,
+  "permanentLockout": false,
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "internationalizationEnabled": true,
+  "supportedLocales": ["es"],
+  "defaultLocale": "es",
+  "roles": {
+    "realm": [
+      {"name": "MEDICO", "description": "Médico: evaluación y seguimiento médicos"},
+      {"name": "FISIO1", "description": "Fisioterapeuta: evaluación, prescripción y seguimiento"},
+      {"name": "FISIO2", "description": "Entrenador: entrenamiento y publicación"},
+      {"name": "ADMIN", "description": "Administrador de la aplicación"},
+      {"name": "kie-server", "description": "Acceso a la API REST de KIE Server"},
+      {"name": "rest-all", "description": "API REST de Business Central (cuenta técnica wbadmin)"},
+      {"name": "admin", "description": "Administración de KIE (cuenta técnica wbadmin)"}
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "app-web",
+      "name": "Aplicación web",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "${APP_WEB_CLIENT_SECRET}",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "redirectUris": ["https://${DOMINIO:localhost}/*", "https://localhost/*", "http://localhost:9090/*"],
+      "webOrigins": ["+"],
+      "attributes": {"post.logout.redirect.uris": "+"},
+      "protocolMappers": [
+        {
+          "name": "roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {"claim.name": "roles", "multivalued": "true", "jsonType.label": "String",
+                     "id.token.claim": "true", "access.token.claim": "true", "userinfo.token.claim": "true"}
+        }
+      ]
+    },
+    {
+      "clientId": "kie-server",
+      "name": "KIE Server (adaptador de WildFly)",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "${KIE_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false
+    }
+  ],
+  "users": [
+    {"username": "medico", "enabled": true, "email": "medico@example.com", "emailVerified": true,
+     "firstName": "Médico", "lastName": "De pruebas",
+     "credentials": [{"type": "password", "value": "${USER_MEDICO_PASSWORD:medico}", "temporary": false}],
+     "realmRoles": ["MEDICO", "kie-server"]},
+    {"username": "fisio1", "enabled": true, "email": "fisio1@example.com", "emailVerified": true,
+     "firstName": "Fisioterapeuta", "lastName": "De pruebas",
+     "credentials": [{"type": "password", "value": "${USER_FISIO1_PASSWORD:fisio1}", "temporary": false}],
+     "realmRoles": ["FISIO1", "kie-server"]},
+    {"username": "fisio2", "enabled": true, "email": "fisio2@example.com", "emailVerified": true,
+     "firstName": "Entrenador", "lastName": "De pruebas",
+     "credentials": [{"type": "password", "value": "${USER_FISIO2_PASSWORD:fisio2}", "temporary": false}],
+     "realmRoles": ["FISIO2", "kie-server"]},
+    {"username": "admin", "enabled": true, "email": "admin@example.com", "emailVerified": true,
+     "firstName": "Administrador", "lastName": "De pruebas",
+     "credentials": [{"type": "password", "value": "${USER_ADMIN_PASSWORD:admin}", "temporary": false}],
+     "realmRoles": ["ADMIN", "kie-server"]},
+    {"username": "wbadmin", "enabled": true, "email": "wbadmin@example.com", "emailVerified": true,
+     "firstName": "Cuenta técnica", "lastName": "KIE",
+     "credentials": [{"type": "password", "value": "${KIE_PASSWORD:wbadmin}", "temporary": false}],
+     "realmRoles": ["admin", "kie-server", "rest-all"]},
+    {"username": "kieserver", "enabled": true, "email": "kieserver@example.com", "emailVerified": true,
+     "firstName": "Controlador", "lastName": "Business Central",
+     "credentials": [{"type": "password", "value": "${KIE_SERVER_PASSWORD:kieserver1!}", "temporary": false}],
+     "realmRoles": ["kie-server", "rest-all"]},
+    {"username": "service-account-app-web", "enabled": true, "serviceAccountClientId": "app-web",
+     "realmRoles": ["kie-server"]}
+  ]
+}

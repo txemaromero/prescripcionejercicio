@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments :: head('Resumen de entrenamiento')}"></head>
+<body>
+<main class="contenedor">
+    <header th:replace="~{fragments :: cabecera('Resumen de entrenamiento', ${resumen.nombrePlan})}"></header>
+    <div class="no-imprimir">
+        <div th:replace="~{fragments :: mensajes}"></div>
+    </div>
+    <section class="mensaje mensaje-aviso" th:if="${resumen.hayVersionMasReciente}">
+        <strong th:text="|Existe una versión más reciente de este plan (versión ${resumen.ultimaVersion}).|">Existe una versión más reciente.</strong>
+        Tu fisioterapeuta ha actualizado el entrenamiento; sigue las indicaciones de la versión vigente.
+        <a class="no-imprimir" th:href="@{/entrenamiento/resumen/{token}(token=${resumen.tokenUltimaVersion})}">Ver la versión vigente</a>
+    </section>
+
+    <section class="tarjeta bloque-info">
+        <h2>Paciente</h2>
+        <dl class="datos">
+            <dt>Nombre</dt><dd th:text="${resumen.nombrePaciente}">Nombre</dd>
+            <dt>Apellidos</dt><dd th:text="${resumen.apellidosPaciente}">Apellidos</dd>
+            <dt>Email</dt><dd th:text="${resumen.emailPaciente}">Email</dd>
+        </dl>
+    </section>
+
+    <section class="tarjeta bloque-info">
+        <h2>Entrenamiento asignado</h2>
+        <dl class="datos">
+            <dt>Plan</dt><dd th:text="${resumen.nombrePlan}">Plan</dd>
+            <dt>Versión</dt><dd th:text="|${resumen.version} · publicada el ${#temporals.format(resumen.fechaCreacion, 'dd/MM/yyyy')}|">1</dd>
+            <dt>Duración</dt><dd th:text="${@plural.texto(resumen.duracionSemanas, 'semana', 'semanas')}">8 semanas</dd>
+            <dt>Frecuencia</dt><dd th:text="|${@plural.texto(resumen.frecuenciaSemanal, 'día', 'días')} por semana|">3 días por semana</dd>
+        </dl>
+    </section>
+
+    <section class="tarjeta">
+        <h2>Indicaciones generales</h2>
+        <p class="datos-texto" th:text="${resumen.indicacionesGenerales}">Indicaciones</p>
+    </section>
+
+    <section class="tarjeta">
+        <h2>Ejercicios seleccionados</h2>
+        <ul class="lista-ejercicios">
+            <th:block th:each="ejercicio : ${resumen.listaEjercicios}"
+                      th:with="medio=${medios != null ? medios.get(ejercicio) : null}">
+                <li th:if="${medio == null}" th:text="${ejercicio}">Ejercicio</li>
+                <!-- Mejora 12: cómo se hace (imagen y vídeo del catálogo) -->
+                <li th:if="${medio != null}" class="ejercicio-con-medios">
+                    <span th:text="${ejercicio}">Ejercicio</span>
+                    <img th:if="${medio.imagenRuta() != null}" th:src="@{${medio.imagenRuta()}}" class="miniatura"
+                         th:alt="|Cómo se hace: ${ejercicio}|" loading="lazy">
+                    <a th:if="${medio.videoUrl() != null}" th:href="${medio.videoUrl()}" target="_blank"
+                       rel="noopener noreferrer" class="no-imprimir">Ver vídeo</a>
+                </li>
+            </th:block>
+        </ul>
+    </section>
+
+    <!-- Mejora 13: el paciente registra sus sesiones y ve su progreso -->
+    <section class="tarjeta" id="progreso" th:if="${progreso != null}">
+        <h2>Tu progreso</h2>
+        <div th:if="${mensajeSesion}" class="mensaje mensaje-exito" th:text="${mensajeSesion}">Registrada</div>
+        <div th:if="${errorSesion}" class="mensaje mensaje-error" th:text="${errorSesion}">Error</div>
+        <p th:text="${progreso.previstas() > 0}
+                ? |Has registrado ${@plural.texto(progreso.registradas(), 'sesión', 'sesiones')} de ${progreso.previstas() == 1 ? 'la' : 'las'} ${@plural.texto(progreso.previstas(), 'prevista', 'previstas')} hasta hoy (${progreso.porcentaje()} %).|
+                : |Has registrado ${@plural.texto(progreso.registradas(), 'sesión', 'sesiones')}. Tu plan empezó el ${#temporals.format(progreso.inicio(), 'dd/MM/yyyy')}.|">
+            Progreso</p>
+        <ul class="lista-ejercicios" th:unless="${#lists.isEmpty(progreso.ultimas())}">
+            <li th:each="sesion : ${progreso.ultimas()}"
+                th:text="|${#temporals.format(sesion.fecha(), 'dd/MM/yyyy')}: dolor ${sesion.dolor()}/10, esfuerzo ${sesion.esfuerzo()}/10|">
+                Sesión</li>
+        </ul>
+        <form th:action="@{/entrenamiento/resumen/{token}/sesiones(token=${resumen.tokenAcceso})}" method="post"
+              class="no-imprimir">
+            <h2>Registrar una sesión hecha</h2>
+            <div class="campo">
+                <label for="sesion-fecha">Fecha</label>
+                <input type="date" name="fecha" id="sesion-fecha" th:value="${hoy}" th:max="${hoy}"
+                       th:min="${#temporals.format(progreso.inicio(), 'yyyy-MM-dd')}" required>
+            </div>
+            <div class="campo">
+                <label for="sesion-dolor">Dolor durante la sesión (0 = nada, 10 = máximo)</label>
+                <input type="number" name="dolor" id="sesion-dolor" min="0" max="10" required>
+            </div>
+            <div class="campo">
+                <label for="sesion-esfuerzo">Esfuerzo percibido (1 = muy suave, 10 = máximo)</label>
+                <input type="number" name="esfuerzo" id="sesion-esfuerzo" min="1" max="10" required>
+            </div>
+            <div class="campo">
+                <label for="sesion-comentario">Comentario para tu fisioterapeuta (opcional)</label>
+                <textarea name="comentario" id="sesion-comentario" maxlength="500"></textarea>
+            </div>
+            <div class="acciones">
+                <button type="submit" class="boton boton-primario">Registrar sesión</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="tarjeta">
+        <h2>Observaciones del entrenador</h2>
+        <p class="datos-texto" th:text="${resumen.observacionesEntrenador}">Observaciones</p>
+    </section>
+
+    <section class="tarjeta no-imprimir">
+        <div class="acciones">
+            <a th:href="@{/entrenamiento/resumen/{token}/pdf(token=${resumen.tokenAcceso})}" class="boton boton-primario">Descargar PDF</a>
+            <button type="button" class="boton boton-secundario" onclick="window.print()">Imprimir</button>
+            <a sec:authorize="isAuthenticated()" th:href="@{/tasks}" class="boton boton-secundario">Volver a tareas</a>
+            <a sec:authorize="isAuthenticated()" th:href="@{/}" class="boton boton-secundario">Volver al inicio</a>
+            <form sec:authorize="hasRole('ADMIN')" th:action="@{/admin/resumenes/{token}/revocar(token=${resumen.tokenAcceso})}"
+                  method="post" onsubmit="return confirm('¿Revocar el enlace? El paciente dejará de poder consultarlo.');">
+                <button type="submit" class="boton boton-secundario">Revocar enlace</button>
+            </form>
+        </div>
+    </section>
+
+    <section class="tarjeta bloque-info">
+        <h2>Acceso del paciente</h2>
+        <p>Este resumen puede consultarse en cualquier momento con el enlace que contiene el siguiente token:</p>
+        <p class="token" th:text="${resumen.tokenAcceso}">token</p>
+    </section>
+</main>
+</body>
+</html>

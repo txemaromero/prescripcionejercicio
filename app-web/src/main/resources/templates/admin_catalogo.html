@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Catálogo de ejercicios')}"></head>
+<body>
+<main class="contenedor">
+    <header th:replace="~{fragments :: cabecera('Catálogo de ejercicios', 'Área de administración')}"></header>
+    <div th:replace="~{fragments :: mensajes}"></div>
+
+    <section class="tarjeta bloque-info">
+        <p class="vacio">Los ejercicios activos son los que fisio2 puede seleccionar al diseñar un entrenamiento.
+            No se eliminan ejercicios ni tipos: los entrenamientos ya publicados guardan el nombre de cada ejercicio,
+            así que un ejercicio retirado se desactiva.</p>
+        <datalist id="niveles">
+            <option th:each="nivel : ${niveles}" th:value="${nivel}"></option>
+        </datalist>
+    </section>
+
+    <h2>Tipos de ejercicio</h2>
+    <section class="tarjeta" th:each="tipo : ${tipos}" th:id="|tipo-${tipo.id}|">
+        <form th:action="@{/admin/catalogo/tipos/{id}(id=${tipo.id})}" method="post">
+            <div class="campo">
+                <label th:for="|tipo-nombre-${tipo.id}|">Nombre</label>
+                <input type="text" name="nombre" th:id="|tipo-nombre-${tipo.id}|" th:value="${tipo.nombre}" maxlength="255" required>
+            </div>
+            <div class="campo">
+                <label th:for="|tipo-descripcion-${tipo.id}|">Descripción</label>
+                <textarea name="descripcion" th:id="|tipo-descripcion-${tipo.id}|" maxlength="1000" th:text="${tipo.descripcion}"></textarea>
+            </div>
+            <p class="ayuda" th:text="|${ejerciciosPorTipo.getOrDefault(tipo.id, 0L)} ejercicio(s) de este tipo|">0 ejercicios</p>
+            <div class="acciones">
+                <button type="submit" class="boton boton-secundario">Guardar tipo</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="tarjeta" id="nuevo-tipo">
+        <h2>Nuevo tipo de ejercicio</h2>
+        <form th:action="@{/admin/catalogo/tipos}" method="post">
+            <div class="campo">
+                <label for="nuevo-tipo-nombre">Nombre</label>
+                <input type="text" name="nombre" id="nuevo-tipo-nombre" maxlength="255" required>
+            </div>
+            <div class="campo">
+                <label for="nuevo-tipo-descripcion">Descripción</label>
+                <textarea name="descripcion" id="nuevo-tipo-descripcion" maxlength="1000"></textarea>
+            </div>
+            <div class="acciones">
+                <button type="submit" class="boton boton-primario">Crear tipo</button>
+            </div>
+        </form>
+    </section>
+
+    <h2>Ejercicios</h2>
+    <section class="tarjeta" th:each="ejercicio : ${ejercicios}" th:id="|ejercicio-${ejercicio.id}|">
+        <h2 th:text="${ejercicio.activo} ? ${ejercicio.nombre} : |${ejercicio.nombre} (inactivo)|">Ejercicio</h2>
+        <form th:action="@{/admin/catalogo/ejercicios/{id}(id=${ejercicio.id})}" method="post">
+            <div class="campo">
+                <label th:for="|ejercicio-nombre-${ejercicio.id}|">Nombre</label>
+                <input type="text" name="nombre" th:id="|ejercicio-nombre-${ejercicio.id}|" th:value="${ejercicio.nombre}" maxlength="255" required>
+            </div>
+            <div class="campo">
+                <label th:for="|ejercicio-tipo-${ejercicio.id}|">Tipo</label>
+                <select name="tipoId" th:id="|ejercicio-tipo-${ejercicio.id}|" required>
+                    <option th:each="tipo : ${tipos}" th:value="${tipo.id}" th:text="${tipo.nombre}"
+                            th:selected="${tipo.id == ejercicio.tipoEjercicio.id}">Tipo</option>
+                </select>
+            </div>
+            <div class="campo">
+                <label th:for="|ejercicio-descripcion-${ejercicio.id}|">Descripción</label>
+                <textarea name="descripcion" th:id="|ejercicio-descripcion-${ejercicio.id}|" maxlength="1000" th:text="${ejercicio.descripcion}"></textarea>
+            </div>
+            <div class="campo">
+                <label th:for="|ejercicio-nivel-${ejercicio.id}|">Nivel</label>
+                <input type="text" name="nivel" list="niveles" th:id="|ejercicio-nivel-${ejercicio.id}|" th:value="${ejercicio.nivel}" maxlength="255">
+            </div>
+            <div class="campo">
+                <label th:for="|ejercicio-material-${ejercicio.id}|">Material</label>
+                <input type="text" name="material" th:id="|ejercicio-material-${ejercicio.id}|" th:value="${ejercicio.material}" maxlength="255">
+            </div>
+            <div class="campo casilla">
+                <input type="checkbox" name="activo" value="true" th:id="|ejercicio-activo-${ejercicio.id}|" th:checked="${ejercicio.activo}">
+                <label th:for="|ejercicio-activo-${ejercicio.id}|">Activo (disponible al diseñar entrenamientos)</label>
+            </div>
+            <div class="acciones">
+                <button type="submit" class="boton boton-secundario">Guardar ejercicio</button>
+            </div>
+        </form>
+        <form th:action="@{/admin/catalogo/ejercicios/{id}/activo(id=${ejercicio.id})}" method="post" class="acciones">
+            <input type="hidden" name="activo" th:value="${!ejercicio.activo}">
+            <button type="submit" class="boton boton-secundario" th:text="${ejercicio.activo} ? 'Desactivar' : 'Activar'">Desactivar</button>
+        </form>
+
+        <!-- Mejora 12: imagen y vídeo que ve el paciente en su resumen -->
+        <h3>Imagen y vídeo</h3>
+        <img th:if="${ejercicio.tieneImagen}" th:src="@{${ejercicio.imagenRuta}}" class="miniatura"
+             th:alt="|Imagen de ${ejercicio.nombre}|">
+        <p class="ayuda" th:unless="${ejercicio.tieneImagen}">Sin imagen.</p>
+        <form th:action="@{/admin/catalogo/ejercicios/{id}/imagen(id=${ejercicio.id})}" method="post"
+              enctype="multipart/form-data">
+            <div class="campo">
+                <label th:for="|ejercicio-imagen-${ejercicio.id}|"
+                       th:text="|Imagen (PNG, JPEG o WebP; máximo ${imagenMaxKb} KB)|">Imagen</label>
+                <input type="file" name="imagen" th:id="|ejercicio-imagen-${ejercicio.id}|"
+                       accept="image/png,image/jpeg,image/webp" required>
+            </div>
+            <div class="acciones">
+                <button type="submit" class="boton boton-secundario">Subir imagen</button>
+            </div>
+        </form>
+        <form th:if="${ejercicio.tieneImagen}" th:action="@{/admin/catalogo/ejercicios/{id}/imagen/borrar(id=${ejercicio.id})}"
+              method="post" class="acciones">
+            <button type="submit" class="boton boton-secundario">Quitar la imagen</button>
+        </form>
+        <form th:action="@{/admin/catalogo/ejercicios/{id}/video(id=${ejercicio.id})}" method="post">
+            <div class="campo">
+                <label th:for="|ejercicio-video-${ejercicio.id}|">Enlace del vídeo (https; vacío lo quita)</label>
+                <input type="url" name="videoUrl" th:id="|ejercicio-video-${ejercicio.id}|" th:value="${ejercicio.videoUrl}"
+                       maxlength="500" placeholder="https://">
+            </div>
+            <div class="acciones">
+                <button type="submit" class="boton boton-secundario">Guardar vídeo</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="tarjeta" id="nuevo-ejercicio">
+        <h2>Nuevo ejercicio</h2>
+        <form th:action="@{/admin/catalogo/ejercicios}" method="post">
+            <div class="campo">
+                <label for="nuevo-nombre">Nombre</label>
+                <input type="text" name="nombre" id="nuevo-nombre" maxlength="255" required
+                       th:value="${nuevoEjercicio != null} ? ${nuevoEjercicio.nombre()} : ''">
+            </div>
+            <div class="campo">
+                <label for="nuevo-tipo">Tipo</label>
+                <select name="tipoId" id="nuevo-tipo" required>
+                    <option value="">Selecciona un tipo</option>
+                    <option th:each="tipo : ${tipos}" th:value="${tipo.id}" th:text="${tipo.nombre}"
+                            th:selected="${nuevoEjercicio != null and nuevoEjercicio.tipoId() == tipo.id}">Tipo</option>
+                </select>
+            </div>
+            <div class="campo">
+                <label for="nuevo-descripcion">Descripción</label>
+                <textarea name="descripcion" id="nuevo-descripcion" maxlength="1000"
+                          th:text="${nuevoEjercicio != null} ? ${nuevoEjercicio.descripcion()} : ''"></textarea>
+            </div>
+            <div class="campo">
+                <label for="nuevo-nivel">Nivel</label>
+                <input type="text" name="nivel" id="nuevo-nivel" list="niveles" maxlength="255"
+                       th:value="${nuevoEjercicio != null} ? ${nuevoEjercicio.nivel()} : ''">
+            </div>
+            <div class="campo">
+                <label for="nuevo-material">Material</label>
+                <input type="text" name="material" id="nuevo-material" maxlength="255"
+                       th:value="${nuevoEjercicio != null} ? ${nuevoEjercicio.material()} : ''">
+            </div>
+            <div class="campo casilla">
+                <input type="checkbox" name="activo" value="true" id="nuevo-activo"
+                       th:checked="${nuevoEjercicio == null or nuevoEjercicio.activo()}">
+                <label for="nuevo-activo">Activo (disponible al diseñar entrenamientos)</label>
+            </div>
+            <div class="acciones">
+                <button type="submit" class="boton boton-primario">Añadir ejercicio</button>
+            </div>
+        </form>
+    </section>
+
+    <nav th:replace="~{fragments :: navegacion}"></nav>
+</main>
+</body>
+</html>

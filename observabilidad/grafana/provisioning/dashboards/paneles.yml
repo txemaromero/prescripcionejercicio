@@ -1,0 +1,10 @@
+# Mejora 17: paneles de Grafana incluidos en el repositorio (observabilidad/grafana/paneles).
+apiVersion: 1
+
+providers:
+  - name: prescripcion
+    folder: Prescripción de ejercicio
+    type: file
+    allowUiUpdates: false
+    options:
+      path: /etc/grafana/paneles

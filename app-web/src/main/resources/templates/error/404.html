@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Página no encontrada')}"></head>
+<body>
+<main class="contenedor">
+    <header th:replace="~{fragments :: cabecera('404 · Página no encontrada', null)}"></header>
+    <section class="tarjeta">
+        <div class="mensaje mensaje-error">La página solicitada no existe.</div>
+    </section>
+    <nav th:replace="~{fragments :: navegacion}"></nav>
+</main>
+</body>
+</html>

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Evaluación médica')}"></head>
+<body>
+<main class="contenedor">
+    <header th:replace="~{fragments :: cabecera('Evaluación médica', |Instancia ${tarea.processInstanceId} · Tarea ${tarea.id} · ${tarea.paciente}|)}"></header>
+    <div th:replace="~{fragments :: mensajes}"></div>
+
+    <section th:replace="~{fragments :: datosPrueba('evaluacionMedica')}"></section>
+
+    <form th:action="@{${accion}}" th:object="${evaluacionMedica}" method="post" id="formulario">
+        <section class="tarjeta">
+            <h2>Datos del paciente</h2>
+            <div class="campo">
+                <label for="nombre">Nombre</label>
+                <input type="text" th:field="*{nombre}" maxlength="255" required>
+            </div>
+            <div class="campo">
+                <label for="apellidos">Apellidos</label>
+                <input type="text" th:field="*{apellidos}" maxlength="255" required>
+            </div>
+            <div class="campo">
+                <label for="edad">Edad</label>
+                <input type="number" th:field="*{edad}" min="0" max="120" required>
+            </div>
+            <div class="campo">
+                <label for="email">Email</label>
+                <input type="email" th:field="*{email}" maxlength="255" required>
+            </div>
+            <div class="campo">
+                <label for="patologias">Patologías</label>
+                <textarea th:field="*{patologias}"></textarea>
+            </div>
+        </section>
+
+        <section class="tarjeta">
+            <h2>Datos clínicos básicos</h2>
+            <div class="campo">
+                <label for="peso">Peso (kg)</label>
+                <input type="number" th:field="*{peso}" min="0" step="0.1">
+            </div>
+            <div class="campo">
+                <label for="altura">Altura (cm)</label>
+                <input type="number" th:field="*{altura}" min="0" step="0.1">
+            </div>
+            <div class="campo">
+                <label for="tensionArterial">Tensión arterial</label>
+                <input type="text" th:field="*{tensionArterial}" placeholder="120/80">
+            </div>
+            <div class="campo">
+                <label for="frecuenciaCardiacaReposo">Frecuencia cardiaca en reposo (bpm)</label>
+                <input type="number" th:field="*{frecuenciaCardiacaReposo}" min="0" max="250">
+            </div>
+            <div class="campo">
+                <label for="medicacionActual">Medicación actual</label>
+                <textarea th:field="*{medicacionActual}"></textarea>
+            </div>
+            <div class="campo">
+                <label for="nivelActividad">Nivel de actividad</label>
+                <select th:field="*{nivelActividad}">
+                    <option value="">Selecciona una opción</option>
+                    <option th:each="n : ${nivelesActividad}" th:value="${n}" th:text="${n.etiqueta}">Nivel</option>
+                </select>
+            </div>
+            <div class="campo">
+                <label for="riesgoCardiovascular">Riesgo cardiovascular</label>
+                <select th:field="*{riesgoCardiovascular}">
+                    <option value="">Selecciona una opción</option>
+                    <option th:each="r : ${riesgos}" th:value="${r}" th:text="${r.etiqueta}">Riesgo</option>
+                </select>
+            </div>
+        </section>
+
+        <section class="tarjeta">
+            <h2>Riesgo y restricciones</h2>
+            <div class="campo">
+                <label for="dolorActual">Dolor actual (0-10)</label>
+                <input type="number" th:field="*{dolorActual}" min="0" max="10">
+            </div>
+            <div class="campo">
+                <label for="zonaDolor">Zona de dolor</label>
+                <input type="text" th:field="*{zonaDolor}">
+            </div>
+            <div class="campo">
+                <label for="contraindicaciones">Contraindicaciones</label>
+                <textarea th:field="*{contraindicaciones}"></textarea>
+            </div>
+            <div class="campo">
+                <label for="objetivoPrincipal">Objetivo principal</label>
+                <select th:field="*{objetivoPrincipal}">
+                    <option value="">Selecciona una opción</option>
+                    <option th:each="o : ${objetivos}" th:value="${o}" th:text="${o.etiqueta}">Objetivo</option>
+                </select>
+            </div>
+            <div class="campo casilla">
+                <input type="checkbox" th:field="*{necesitaRevisionFisio}">
+                <label th:for="${#ids.prev('necesitaRevisionFisio')}">Necesita revisión por fisioterapeuta</label>
+            </div>
+            <p class="ayuda">Si se marca, el paciente recibirá un correo para confirmar la cita con fisioterapia
+                y la evaluación física quedará disponible cuando la confirme.</p>
+            <div class="campo">
+                <label for="fechaCitaFisio">Fecha y hora de la cita con fisioterapia (opcional)</label>
+                <input type="datetime-local" th:field="*{fechaCitaFisio}" th:min="${fechaMinima}">
+                <p class="ayuda">Si se indica, el correo al paciente la incluye junto con un archivo para añadirla a
+                    su calendario (.ics).</p>
+            </div>
+        </section>
+
+        <section class="tarjeta">
+            <div class="acciones">
+                <button type="submit" class="boton boton-primario">Completar evaluación médica</button>
+                <a th:href="@{/tasks}" class="boton boton-secundario">Volver a tareas</a>
+            </div>
+        </section>
+    </form>
+</main>
+<script th:src="@{/js/datos-prueba.js}"></script>
+</body>
+</html>

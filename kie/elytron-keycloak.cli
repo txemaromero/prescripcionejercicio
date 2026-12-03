@@ -1,0 +1,10 @@
+# Fábrica de autenticación HTTP mixta para el dominio de seguridad "other" (Business Central y kie-server.war):
+#   KEYCLOAK -> tokens de Keycloak (solo los despliegues con secure-deployment en el subsistema keycloak)
+#   BASIC/FORM -> realm propio de la imagen (Business Central y, en modo bd, kie-server.war)
+# El instalador del adaptador no la crea porque la imagen ya define el dominio "other".
+embed-server --server-config=standalone.xml
+/subsystem=elytron/security-domain=ApplicationDomain:write-attribute(name=realms, value=[{realm=ApplicationRealm, role-decoder=from-roles-attribute}, {realm=local}, {realm=KeycloakOIDCRealm}])
+/subsystem=elytron/http-authentication-factory=kie-http-authentication:add(security-domain=ApplicationDomain, http-server-mechanism-factory=keycloak-http-server-mechanism-factory, mechanism-configurations=[{mechanism-name=KEYCLOAK, mechanism-realm-configurations=[{realm-name=KeycloakOIDCRealm, realm-mapper=keycloak-oidc-realm-mapper}]}, {mechanism-name=BASIC, mechanism-realm-configurations=[{realm-name=ApplicationRealm}]}, {mechanism-name=FORM}])
+/subsystem=undertow/application-security-domain=other:remove
+/subsystem=undertow/application-security-domain=other:add(http-authentication-factory=kie-http-authentication, override-deployment-config=false)
+stop-embedded-server

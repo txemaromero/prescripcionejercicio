@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Usuarios')}"></head>
+<body>
+<main class="contenedor">
+    <header th:replace="~{fragments :: cabecera('Gestión de usuarios', 'Área de administración')}"></header>
+    <div th:replace="~{fragments :: mensajes}"></div>
+
+    <section class="tarjeta bloque-info" th:if="${modoOidc}">
+        <p>Los usuarios, sus contraseñas y sus roles (MEDICO, FISIO1, FISIO2 y ADMIN) se gestionan en Keycloak.
+            Las tareas del proceso se asignan en el BPMN a los usuarios medico, fisio1, fisio2 y admin.</p>
+        <div class="acciones">
+            <a class="boton boton-secundario" th:href="${consolaUsuarios}" target="_blank" rel="noopener">Abrir la
+                consola de usuarios de Keycloak</a>
+        </div>
+    </section>
+
+    <section class="tarjeta bloque-info" th:unless="${modoOidc}">
+        <p class="vacio">Las tareas del proceso se asignan en el BPMN a los usuarios medico, fisio1, fisio2 y admin.
+            Desde aquí puedes cambiar sus contraseñas o desactivarlos (un usuario desactivado no puede iniciar sesión).</p>
+    </section>
+
+    <section class="tarjeta" th:each="usuario : ${usuarios}" th:unless="${modoOidc}">
+        <h2 th:text="${usuario.username}">usuario</h2>
+        <dl class="datos">
+            <dt>Rol</dt><dd th:text="${usuario.rol}">ROL</dd>
+            <dt>Estado</dt><dd th:text="${usuario.activo} ? 'Activo' : 'Desactivado'">Activo</dd>
+            <dt>Alta</dt><dd th:text="${#temporals.format(usuario.fechaAlta, 'dd/MM/yyyy HH:mm')}">fecha</dd>
+        </dl>
+        <div class="acciones">
+            <form th:action="@{/admin/usuarios/{id}/activo(id=${usuario.id})}" method="post">
+                <input type="hidden" name="activo" th:value="${!usuario.activo}">
+                <button type="submit" class="boton boton-secundario"
+                        th:text="${usuario.activo} ? 'Desactivar' : 'Activar'">Desactivar</button>
+            </form>
+            <form th:action="@{/admin/usuarios/{id}/clave(id=${usuario.id})}" method="post" class="acciones">
+                <input type="password" name="clave" minlength="8" required placeholder="Nueva contraseña"
+                       th:attr="aria-label='Nueva contraseña de ' + ${usuario.username}" autocomplete="new-password">
+                <button type="submit" class="boton boton-secundario">Cambiar contraseña</button>
+            </form>
+        </div>
+    </section>
+
+    <nav th:replace="~{fragments :: navegacion}"></nav>
+</main>
+</body>
+</html>

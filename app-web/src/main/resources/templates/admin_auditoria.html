@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Auditoría')}"></head>
+<body>
+<main class="contenedor">
+    <header th:replace="~{fragments :: cabecera('Auditoría', 'Últimos 200 eventos de acceso y operación')}"></header>
+
+    <section class="tarjeta no-imprimir">
+        <form th:action="@{/admin/auditoria}" method="get" class="acciones">
+            <input type="text" name="usuario" th:value="${filtroUsuario}" placeholder="Filtrar por usuario"
+                   aria-label="Filtrar por usuario">
+            <input type="text" name="accion" th:value="${filtroAccion}" placeholder="Filtrar por acción (p. ej. TAREA_VENCIDA)"
+                   aria-label="Filtrar por acción">
+            <button type="submit" class="boton boton-secundario">Filtrar</button>
+            <a th:href="@{/admin/auditoria}" class="boton boton-secundario">Quitar filtro</a>
+        </form>
+    </section>
+
+    <section class="tarjeta">
+        <p class="vacio" th:if="${#lists.isEmpty(eventos)}">No hay eventos registrados.</p>
+        <ul class="lista-tareas" th:unless="${#lists.isEmpty(eventos)}">
+            <li th:each="evento : ${eventos}">
+                <div>
+                    <div class="tarea-nombre">
+                        <span th:text="${evento.accion}">ACCION</span> ·
+                        <span th:text="${evento.usuario}">usuario</span>
+                    </div>
+                    <div class="tarea-detalle" th:text="${evento.detalle}">detalle</div>
+                </div>
+                <div class="tarea-detalle">
+                    <span th:text="${#temporals.format(evento.fecha, 'dd/MM/yyyy HH:mm:ss')}">fecha</span>
+                    <span th:if="${evento.ip}" th:text="${' · ' + evento.ip}">ip</span>
+                </div>
+            </li>
+        </ul>
+    </section>
+
+    <nav th:replace="~{fragments :: navegacion}"></nav>
+</main>
+</body>
+</html>

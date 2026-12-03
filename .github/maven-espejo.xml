@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- CI: Maven Central servido desde su espejo de Google Cloud Storage. Lo usa .github/maven-con-reintentos.sh en los
+     reintentos, cuando Maven Central limita las descargas de los ejecutores de GitHub (429). El espejo se identifica
+     como «central»: así lo que descarga queda anotado como de Maven Central (_remote.repositories,
+     maven-metadata-central.xml) y las imágenes, que solo conocen Maven Central, lo usan sin volver a pedirlo. -->
+<settings xmlns="http://maven.apache.org/SETTINGS/1.2.0"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.2.0 https://maven.apache.org/xsd/settings-1.2.0.xsd">
+  <mirrors>
+    <mirror>
+      <id>central</id>
+      <name>Espejo de Maven Central en Google Cloud Storage</name>
+      <url>https://maven-central.storage-download.googleapis.com/maven2/</url>
+      <mirrorOf>central</mirrorOf>
+    </mirror>
+  </mirrors>
+</settings>

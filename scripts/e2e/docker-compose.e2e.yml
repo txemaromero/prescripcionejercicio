@@ -1,0 +1,25 @@
+# Verificación E2E con las aplicaciones en contenedores (la usa .github/workflows/contenedores.yml).
+# Añade el sumidero SMTP de pruebas a la red de Compose y dirige a él el correo de app-web; el resto de la
+# configuración es la de docker-compose.yml y .env. Las rutas son relativas a la raíz del repositorio.
+#   docker compose -f docker-compose.yml -f scripts/e2e/docker-compose.e2e.yml --profile apps up -d --build
+#   RESUMEN_API_KEY=<la de .env> python scripts/e2e/checklist_e2e.py scripts/e2e/salida/correos.txt
+services:
+  smtp-sumidero:
+    profiles: ["apps"]
+    image: python:3.13.5-slim
+    container_name: prescripcion-smtp-sumidero
+    command: ["python", "-u", "/e2e/smtp_sumidero.py", "2525", "/salida/correos.txt", "0.0.0.0"]
+    volumes:
+      - ./scripts/e2e:/e2e:ro
+      - ./scripts/e2e/salida:/salida
+
+  app-web:
+    environment:
+      MAIL_HOST: smtp-sumidero
+      MAIL_PORT: "2525"
+      # El checklist inicia una instancia con temporizadores de segundos (mejora 9): se recuerda enseguida
+      RECORDATORIO_MINIMO_HORAS: "0"
+      AVISOS_EMAIL_ADMIN: admin@example.com
+    depends_on:
+      smtp-sumidero:
+        condition: service_started

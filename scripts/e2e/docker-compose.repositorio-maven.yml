@@ -1,0 +1,15 @@
+# CI (.github/workflows/contenedores.yml): las imágenes de app-web y resumen-api parten del repositorio Maven del
+# ejecutor, que la CI descarga con reintentos y guarda en su caché: ~/.m2 sustituye a la etapa «repositorio-maven» de
+# sus Dockerfile (con /repository vacío), de modo que la construcción no vuelve a pedir dependencias a Maven Central.
+#   docker compose -f docker-compose.yml -f scripts/e2e/docker-compose.e2e.yml \
+#     -f scripts/e2e/docker-compose.repositorio-maven.yml --profile apps build
+services:
+  app-web:
+    build:
+      additional_contexts:
+        repositorio-maven: ${HOME}/.m2
+
+  resumen-api:
+    build:
+      additional_contexts:
+        repositorio-maven: ${HOME}/.m2

@@ -1,0 +1,55 @@
+// Mejora 17: Grafana Alloy (perfil "observabilidad"). Lee los logs de los contenedores de la pila (API de Docker,
+// solo lectura) y los envía a Loki con las etiquetas servicio y contenedor. En los logs ECS de app-web y resumen-api
+// añade el nivel como etiqueta y el traceId como metadato estructurado (enlace con las trazas de Tempo).
+
+discovery.docker "pila" {
+  host = "unix:///var/run/docker.sock"
+  filter {
+    name   = "label"
+    values = ["com.docker.compose.project=prescripcion-ejercicio"]
+  }
+}
+
+discovery.relabel "pila" {
+  targets = []
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "contenedor"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "servicio"
+  }
+}
+
+loki.source.docker "pila" {
+  host          = "unix:///var/run/docker.sock"
+  targets       = discovery.docker.pila.targets
+  relabel_rules = discovery.relabel.pila.rules
+  forward_to    = [loki.process.ecs.receiver]
+}
+
+loki.process "ecs" {
+  // Las líneas que no son JSON (KIE Server, Kafka, PostgreSQL...) pasan sin cambios
+  stage.json {
+    expressions = {
+      nivel = "\"log.level\" || log.level",
+      traza = "traceId || \"trace.id\" || trace.id",
+    }
+  }
+  stage.labels {
+    values = { nivel = "" }
+  }
+  stage.structured_metadata {
+    values = { traceId = "traza" }
+  }
+  forward_to = [loki.write.loki.receiver]
+}
+
+loki.write "loki" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

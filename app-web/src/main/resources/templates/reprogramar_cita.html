@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Reprogramar cita')}"></head>
+<body>
+<main class="contenedor">
+    <header th:replace="~{fragments :: cabecera('Reprogramar cita', |Instancia ${tarea.processInstanceId} · Tarea ${tarea.id} · ${tarea.paciente}|)}"></header>
+    <div th:replace="~{fragments :: mensajes}"></div>
+
+    <section class="tarjeta bloque-info">
+        <h2>Motivo</h2>
+        <p class="mensaje mensaje-aviso" th:if="${solicitud != null}" th:text="${solicitud.estadoRespuesta.motivo}">Motivo</p>
+        <dl class="datos" th:if="${solicitud != null}">
+            <dt>Paciente</dt><dd th:text="|${solicitud.nombrePaciente} ${solicitud.apellidosPaciente}|"></dd>
+            <dt>Email</dt><dd th:text="${solicitud.emailDestino}"></dd>
+            <dt>Propuesta enviada</dt>
+            <dd th:text="${solicitud.fechaCita != null} ? ${#temporals.format(solicitud.fechaCita, 'dd/MM/yyyy HH:mm')} : 'Cita inicial (sin fecha concreta)'"></dd>
+            <dt>Fecha</dt>
+            <dd th:text="${solicitud.fechaRespuesta != null} ? ${#temporals.format(solicitud.fechaRespuesta, 'dd/MM/yyyy HH:mm')} : '—'"></dd>
+        </dl>
+        <p class="vacio" th:if="${solicitud == null}">No hay notificaciones registradas para esta instancia.</p>
+    </section>
+
+    <section th:replace="~{fragments :: medicaResumen(${medica})}"></section>
+
+    <section th:replace="~{fragments :: datosPrueba('reprogramacionCita')}"></section>
+
+    <form th:action="@{${accion}}" th:object="${reprogramacionCita}" method="post" id="formulario">
+        <input type="hidden" name="cerrarCaso" value="false">
+        <section class="tarjeta">
+            <h2>Nueva propuesta</h2>
+            <div class="campo">
+                <label for="fechaCita">Fecha y hora de la nueva cita</label>
+                <input type="datetime-local" th:field="*{fechaCita}" th:min="${fechaMinima}" required>
+            </div>
+            <div class="campo">
+                <label for="observaciones">Observaciones para el paciente</label>
+                <textarea th:field="*{observaciones}" maxlength="500"></textarea>
+            </div>
+            <p class="ayuda">Al enviar la propuesta, los enlaces de los correos anteriores dejan de ser válidos y el
+                paciente recibe un correo nuevo para confirmar la cita o pedir otra fecha. La evaluación física sigue
+                bloqueada hasta que confirme.</p>
+        </section>
+
+        <section th:replace="~{fragments :: accionesFormulario('Enviar nueva propuesta')}"></section>
+    </form>
+
+    <!-- Mejora 10: cierre del caso en lugar de una nueva propuesta -->
+    <form th:action="@{${accion}}" method="post" id="formulario-cierre" class="no-imprimir">
+        <input type="hidden" name="cerrarCaso" value="true">
+        <section class="tarjeta">
+            <h2>O bien, cerrar el caso</h2>
+            <p class="ayuda">Si el paciente no continuará (canceló la cita, o no acudió y no desea otra), cierra el caso:
+                el proceso termina y sus enlaces dejan de ser válidos.</p>
+            <div class="campo">
+                <label for="motivoCierre">Motivo del cierre</label>
+                <textarea name="motivoCierre" id="motivoCierre" maxlength="500" required
+                          th:text="${reprogramacionCita != null ? reprogramacionCita.motivoCierre : ''}"></textarea>
+            </div>
+            <div class="acciones">
+                <button type="submit" class="boton boton-secundario">Cerrar el caso</button>
+            </div>
+        </section>
+    </form>
+</main>
+<script th:src="@{/js/datos-prueba.js}"></script>
+</body>
+</html>

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Diseño de entrenamiento')}"></head>
+<body>
+<main class="contenedor">
+    <header th:replace="~{fragments :: cabecera('Diseño de entrenamiento', |Instancia ${tarea.processInstanceId} · Tarea ${tarea.id} · ${tarea.paciente}|)}"></header>
+    <div th:replace="~{fragments :: mensajes}"></div>
+
+    <section th:replace="~{fragments :: fisicaLectura(${fisica})}"></section>
+    <section th:replace="~{fragments :: prescripcionLectura(${prescripcion})}"></section>
+
+    <section th:replace="~{fragments :: datosPrueba('entrenamiento')}"></section>
+
+    <form th:action="@{${accion}}" th:object="${entrenamiento}" method="post" id="formulario">
+        <section class="tarjeta">
+            <h2>Programa de entrenamiento</h2>
+            <div class="campo">
+                <label for="nombrePlan">Nombre del plan</label>
+                <input type="text" th:field="*{nombrePlan}" maxlength="255" required>
+            </div>
+            <div class="campo">
+                <label for="indicacionesGenerales">Indicaciones generales</label>
+                <textarea th:field="*{indicacionesGenerales}"></textarea>
+            </div>
+            <div class="campo">
+                <label for="observacionesEntrenador">Observaciones del entrenador</label>
+                <textarea th:field="*{observacionesEntrenador}"></textarea>
+            </div>
+        </section>
+
+        <section class="tarjeta">
+            <h2>Selección de ejercicios</h2>
+            <p class="ayuda">Selecciona al menos un ejercicio del catálogo activo.</p>
+            <div class="ejercicios">
+                <article class="ejercicio" th:each="ejercicio : ${ejercicios}">
+                    <h4 th:text="${ejercicio.nombre}">Ejercicio</h4>
+                    <img th:if="${ejercicio.tieneImagen}" th:src="@{${ejercicio.imagenRuta}}" class="miniatura"
+                         th:alt="|Imagen de ${ejercicio.nombre}|" loading="lazy">
+                    <p th:if="${ejercicio.videoUrl != null}"><a th:href="${ejercicio.videoUrl}" target="_blank"
+                       rel="noopener noreferrer">Ver vídeo</a></p>
+                    <p><strong>Tipo:</strong> <span th:text="${ejercicio.tipoEjercicio.nombre}">Tipo</span></p>
+                    <p><strong>Nivel:</strong> <span th:text="${ejercicio.nivel}">Nivel</span></p>
+                    <p><strong>Material:</strong> <span th:text="${ejercicio.material}">Material</span></p>
+                    <p th:text="${ejercicio.descripcion}">Descripción</p>
+                    <div class="campo casilla">
+                        <input type="checkbox" name="ejercicioIds" th:id="|ejercicio${ejercicio.id}|"
+                               th:value="${ejercicio.id}" th:attr="data-nombre=${ejercicio.nombre}"
+                               th:checked="${#lists.contains(ejerciciosMarcados, ejercicio.nombre)}">
+                        <label th:for="|ejercicio${ejercicio.id}|">Seleccionar</label>
+                    </div>
+                </article>
+            </div>
+            <p class="vacio" th:if="${#lists.isEmpty(ejercicios)}">No hay ejercicios activos en el catálogo.</p>
+        </section>
+
+        <section th:replace="~{fragments :: accionesFormulario('Guardar entrenamiento')}"></section>
+    </form>
+</main>
+<script th:src="@{/js/datos-prueba.js}"></script>
+</body>
+</html>

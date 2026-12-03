@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Seguimiento fisioterapéutico')}"></head>
+<body>
+<main class="contenedor">
+    <header th:replace="~{fragments :: cabecera('Seguimiento fisioterapéutico', |Instancia ${tarea.processInstanceId} · Tarea ${tarea.id} · ${tarea.paciente}|)}"></header>
+    <div th:replace="~{fragments :: mensajes}"></div>
+
+    <section th:replace="~{fragments :: planLectura('Entrenamiento actual', ${plan}, ${prescripcion}, ${ejerciciosPlan})}"></section>
+
+    <!-- Mejora 13: sesiones registradas por el paciente -->
+    <section class="tarjeta bloque-info" th:if="${progreso != null}">
+        <h2>Adherencia registrada por el paciente</h2>
+        <dl class="datos">
+            <dt>Plan vigente desde</dt><dd th:text="${#temporals.format(progreso.inicio(), 'dd/MM/yyyy')}"></dd>
+            <dt>Sesiones</dt>
+            <dd th:text="${progreso.previstas() > 0}
+                    ? |${progreso.registradas()} de ${@plural.texto(progreso.previstas(), 'prevista', 'previstas')} hasta hoy (${progreso.porcentaje()} %)|
+                    : |${@plural.texto(progreso.registradas(), 'registrada', 'registradas')} (aún no hay sesiones previstas)|"></dd>
+            <dt>Dolor medio</dt>
+            <dd th:text="${progreso.dolorMedio() != null} ? ${#numbers.formatDecimal(progreso.dolorMedio(), 1, 1)} + ' / 10' : '—'"></dd>
+            <dt>Esfuerzo medio</dt>
+            <dd th:text="${progreso.esfuerzoMedio() != null} ? ${#numbers.formatDecimal(progreso.esfuerzoMedio(), 1, 1)} + ' / 10' : '—'"></dd>
+        </dl>
+        <ul class="lista-ejercicios" th:unless="${#lists.isEmpty(progreso.ultimas())}">
+            <li th:each="sesion : ${progreso.ultimas()}"
+                th:text="|${#temporals.format(sesion.fecha(), 'dd/MM/yyyy')}: dolor ${sesion.dolor()}/10, esfuerzo ${sesion.esfuerzo()}/10${sesion.comentario() != null ? ' · ' + sesion.comentario() : ''}|">
+                Sesión</li>
+        </ul>
+        <p class="ayuda">El campo «Adherencia (%)» viene calculado con estos datos; ajústalo si hace falta.</p>
+    </section>
+
+    <section th:replace="~{fragments :: datosPrueba('seguimientoFisio')}"></section>
+
+    <form th:action="@{${accion}}" th:object="${seguimientoFisio}" method="post" id="formulario">
+        <section class="tarjeta">
+            <h2>Seguimiento</h2>
+            <div class="campo">
+                <label for="dolorActual">Dolor actual (0-10)</label>
+                <input type="number" th:field="*{dolorActual}" min="0" max="10" required>
+            </div>
+            <div class="campo">
+                <label for="adherencia">Adherencia (%)</label>
+                <input type="number" th:field="*{adherencia}" min="0" max="100" required>
+            </div>
+            <div class="campo">
+                <label for="evolucion">Evolución</label>
+                <textarea th:field="*{evolucion}"></textarea>
+            </div>
+            <div class="campo">
+                <label for="incidencias">Incidencias</label>
+                <textarea th:field="*{incidencias}"></textarea>
+            </div>
+            <div class="campo">
+                <label for="observaciones">Observaciones</label>
+                <textarea th:field="*{observaciones}"></textarea>
+            </div>
+        </section>
+
+        <section class="tarjeta">
+            <h2>Decisiones</h2>
+            <div class="campo casilla">
+                <input type="checkbox" th:field="*{requiereSeguimientoMedico}">
+                <label th:for="${#ids.prev('requiereSeguimientoMedico')}">Requiere seguimiento médico</label>
+            </div>
+            <p class="ayuda">Si se marca, el médico decidirá si el paciente continúa y si cambia la prescripción.</p>
+            <div data-controla="requiereSeguimientoMedico" data-mostrar-si="desmarcada">
+                <div class="campo casilla">
+                    <input type="checkbox" th:field="*{cambiaPrescripcion}">
+                    <label th:for="${#ids.prev('cambiaPrescripcion')}">Es necesario cambiar la prescripción</label>
+                </div>
+                <p class="ayuda">Si se marca, el proceso vuelve a la prescripción física; si no, se programa un nuevo seguimiento.</p>
+            </div>
+        </section>
+
+        <section th:replace="~{fragments :: accionesFormulario('Completar seguimiento')}"></section>
+    </form>
+</main>
+<script th:src="@{/js/datos-prueba.js}"></script>
+<script th:src="@{/js/formularios.js}"></script>
+</body>
+</html>

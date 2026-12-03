@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments :: head(${titulo})}"></head>
+<body>
+<main class="contenedor">
+    <header th:replace="~{fragments :: cabecera(${titulo}, 'Resumen de entrenamiento')}"></header>
+    <section class="tarjeta">
+        <div class="mensaje mensaje-error" th:text="${mensaje}">Mensaje</div>
+        <div class="acciones" sec:authorize="isAuthenticated()">
+            <a th:href="@{/tasks}" class="boton boton-secundario">Volver a tareas</a>
+            <a th:href="@{/}" class="boton boton-secundario">Volver al inicio</a>
+        </div>
+    </section>
+</main>
+</body>
+</html>

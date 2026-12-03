@@ -1,0 +1,30 @@
+# Mejora 17: Prometheus (perfil "observabilidad"). Lee cada 15 s las métricas de app-web y resumen-api
+# (/actuator/prometheus, con el token de METRICAS_TOKEN) y las del motor de procesos (extensión Prometheus de KIE
+# Server, con la cuenta técnica de KIE). El arranque del contenedor escribe los secretos en /tmp/secretos y
+# sustituye __KIE_USER__ (docker-compose.yml).
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: app-web
+    metrics_path: /actuator/prometheus
+    authorization:
+      credentials_file: /tmp/secretos/metricas-token
+    static_configs:
+      - targets: ["app-web:9090"]
+
+  - job_name: resumen-api
+    metrics_path: /actuator/prometheus
+    authorization:
+      credentials_file: /tmp/secretos/metricas-token
+    static_configs:
+      - targets: ["resumen-api:9091"]
+
+  - job_name: kie-server
+    metrics_path: /kie-server/services/rest/metrics
+    basic_auth:
+      username: __KIE_USER__
+      password_file: /tmp/secretos/kie-password
+    static_configs:
+      - targets: ["kie:8080"]

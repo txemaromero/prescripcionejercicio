@@ -1,0 +1,57 @@
+{
+  "process-instance" : [ {
+    "process-instance-id" : 138,
+    "process-id" : "exercise-prescription.PrescripcionEjercicio",
+    "process-name" : "PrescripcionEjercicio",
+    "process-version" : "1.0",
+    "process-instance-state" : 1,
+    "container-id" : "exercise-prescription_1.0.0-SNAPSHOT",
+    "initiator" : "medico",
+    "start-date" : {
+  "java.util.Date" : 1796094214207
+},
+    "process-instance-desc" : "PrescripcionEjercicio",
+    "correlation-key" : "138",
+    "parent-instance-id" : -1,
+    "sla-compliance" : 0,
+    "sla-due-date" : null,
+    "active-user-tasks" : null,
+    "process-instance-variables" : null
+  }, {
+    "process-instance-id" : 141,
+    "process-id" : "exercise-prescription.PrescripcionEjercicio",
+    "process-name" : "PrescripcionEjercicio",
+    "process-version" : "1.0",
+    "process-instance-state" : 1,
+    "container-id" : "exercise-prescription_1.0.0-SNAPSHOT",
+    "initiator" : "admin",
+    "start-date" : {
+  "java.util.Date" : 1796094333462
+},
+    "process-instance-desc" : "PrescripcionEjercicio",
+    "correlation-key" : "141",
+    "parent-instance-id" : -1,
+    "sla-compliance" : 0,
+    "sla-due-date" : null,
+    "active-user-tasks" : null,
+    "process-instance-variables" : null
+  }, {
+    "process-instance-id" : 143,
+    "process-id" : "exercise-prescription.PrescripcionEjercicio",
+    "process-name" : "PrescripcionEjercicio",
+    "process-version" : "1.0",
+    "process-instance-state" : 1,
+    "container-id" : "exercise-prescription_1.0.0-SNAPSHOT",
+    "initiator" : "wbadmin",
+    "start-date" : {
+  "java.util.Date" : 1796119467930
+},
+    "process-instance-desc" : "PrescripcionEjercicio",
+    "correlation-key" : "143",
+    "parent-instance-id" : -1,
+    "sla-compliance" : 0,
+    "sla-due-date" : null,
+    "active-user-tasks" : null,
+    "process-instance-variables" : null
+  } ]
+}

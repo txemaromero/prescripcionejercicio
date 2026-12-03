@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Indicadores del proceso')}"></head>
+<body>
+<main class="contenedor">
+    <header th:replace="~{fragments :: cabecera('Indicadores del proceso', 'Casos, tareas, tiempos y citas')}"></header>
+
+    <section class="tarjeta">
+        <h2>Casos abiertos</h2>
+        <p class="indicador" th:if="${ind.casosAbiertos() != null}" th:text="${ind.casosAbiertos()}">0</p>
+        <p class="mensaje mensaje-error" th:if="${ind.casosAbiertos() == null}">KIE Server no está disponible.</p>
+    </section>
+
+    <section class="tarjeta">
+        <h2>Tareas pendientes</h2>
+        <p class="ayuda" th:text="|Vencidas: pendientes desde hace más de ${ind.plazoVencida()} (los seguimientos no tienen plazo).|">
+            Plazo</p>
+        <p class="mensaje mensaje-error" th:if="${ind.pendientes() == null}">KIE Server no está disponible.</p>
+        <p class="vacio" th:if="${ind.pendientes() != null and #lists.isEmpty(ind.pendientes())}">No hay tareas pendientes.</p>
+        <table class="tabla" th:if="${ind.pendientes() != null and !#lists.isEmpty(ind.pendientes())}">
+            <thead><tr><th>Tarea</th><th>Pendientes</th><th>La más antigua</th><th>Vencidas</th></tr></thead>
+            <tbody>
+            <tr th:each="t : ${ind.pendientes()}">
+                <td th:text="${t.nombre()}">Tarea</td>
+                <td th:text="${t.pendientes()}">0</td>
+                <td th:text="${@plural.texto(t.diasMasAntigua(), 'día', 'días')}">0 días</td>
+                <td th:text="${t.vencidas()}" th:classappend="${t.vencidas() > 0} ? 'alerta'">0</td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section class="tarjeta">
+        <h2>Tiempo medio por tarea</h2>
+        <p class="ayuda">Desde que se crea hasta que se completa, con las tareas completadas del histórico de KIE Server
+            (consulta avanzada sobre AuditTaskImpl).</p>
+        <p class="mensaje mensaje-error" th:if="${ind.tiempos() == null}">
+            La consulta avanzada de KIE Server no está disponible.</p>
+        <p class="vacio" th:if="${ind.tiempos() != null and #lists.isEmpty(ind.tiempos())}">Aún no hay tareas completadas.</p>
+        <table class="tabla" th:if="${ind.tiempos() != null and !#lists.isEmpty(ind.tiempos())}">
+            <thead><tr><th>Tarea</th><th>Completadas</th><th>Tiempo medio</th></tr></thead>
+            <tbody>
+            <tr th:each="t : ${ind.tiempos()}">
+                <td th:text="${t.nombre()}">Tarea</td>
+                <td th:text="${t.completadas()}">0</td>
+                <td th:text="${t.tiempoMedio()}">—</td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section class="tarjeta">
+        <h2 th:text="|Citas (${ind.diasCitas() == 1 ? 'último día' : 'últimos ' + ind.diasCitas() + ' días'})|">Citas</h2>
+        <dl class="datos">
+            <th:block th:each="cifra : ${ind.citas()}">
+                <dt th:text="${cifra.etiqueta()}">Etiqueta</dt><dd th:text="${cifra.valor()}">0</dd>
+            </th:block>
+        </dl>
+    </section>
+
+    <section class="tarjeta">
+        <h2 th:text="|Sesiones registradas por los pacientes (${ind.diasSesiones() == 1 ? 'último día' : 'últimos ' + ind.diasSesiones() + ' días'})|">Sesiones</h2>
+        <p class="indicador" th:text="${ind.sesiones()}">0</p>
+    </section>
+
+    <nav th:replace="~{fragments :: navegacion}"></nav>
+</main>
+</body>
+</html>

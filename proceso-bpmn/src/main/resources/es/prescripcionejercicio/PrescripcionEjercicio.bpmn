@@ -1,0 +1,1158 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Proceso asistencial PrescripcionEjercicio (BPMN 2.0, jBPM 7.73). Diagrama del proceso principal,
+     más el subproceso de evento de reprogramación de citas (mejora 13.4) y los temporizadores de recordatorio de cita
+     y de tareas vencidas (mejora 9). -->
+<bpmn2:definitions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bpmn2="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:bpsim="http://www.bpsim.org/schemas/1.0" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:drools="http://www.jboss.org/drools" id="_PrescripcionEjercicioDefinitions" exporter="jBPM Process Modeler" exporterVersion="2.0" targetNamespace="http://www.omg.org/bpmn20" xsi:schemaLocation="http://www.omg.org/spec/BPMN/20100524/MODEL BPMN20.xsd http://www.jboss.org/drools drools.xsd http://www.bpsim.org/schemas/1.0 bpsim.xsd http://www.omg.org/spec/BPMN/20100524/DI BPMNDI.xsd http://www.omg.org/spec/DD/20100524/DC DC.xsd http://www.omg.org/spec/DD/20100524/DI DI.xsd ">
+  <bpmn2:itemDefinition id="_evaluacionMedicaItem" structureRef="es.prescripcionejercicio.EvaluacionMedica"/>
+  <bpmn2:itemDefinition id="_evaluacionFisicaItem" structureRef="es.prescripcionejercicio.EvaluacionFisica"/>
+  <bpmn2:itemDefinition id="_prescripcionFisicaItem" structureRef="es.prescripcionejercicio.PrescripcionFisica"/>
+  <bpmn2:itemDefinition id="_entrenamientoItem" structureRef="es.prescripcionejercicio.Entrenamiento"/>
+  <bpmn2:itemDefinition id="_seguimientoFisioItem" structureRef="es.prescripcionejercicio.SeguimientoFisio"/>
+  <bpmn2:itemDefinition id="_seguimientoMedicoItem" structureRef="es.prescripcionejercicio.SeguimientoMedico"/>
+  <bpmn2:itemDefinition id="_cambiaPrescripcionItem" structureRef="Boolean"/>
+  <bpmn2:itemDefinition id="_reprogramacionCitaItem" structureRef="es.prescripcionejercicio.ReprogramacionCita"/>
+  <bpmn2:itemDefinition id="_plazoRecordatorioCitaItem" structureRef="String"/>
+  <bpmn2:itemDefinition id="_plazoTareaVencidaItem" structureRef="String"/>
+  <bpmn2:itemDefinition id="__TareaReprogramarCita_TaskNameInputXItem" structureRef="String"/>
+  <bpmn2:itemDefinition id="__TareaReprogramarCita_SkippableInputXItem" structureRef="Object"/>
+  <bpmn2:itemDefinition id="__TareaReprogramarCita_reprogramacionCitaOutputXItem" structureRef="es.prescripcionejercicio.ReprogramacionCita"/>
+  <bpmn2:itemDefinition id="__TareaEvaluacionMedica_TaskNameInputXItem" structureRef="String"/>
+  <bpmn2:itemDefinition id="__TareaEvaluacionMedica_SkippableInputXItem" structureRef="Object"/>
+  <bpmn2:itemDefinition id="__TareaEvaluacionMedica_evaluacionMedicaOutputXItem" structureRef="es.prescripcionejercicio.EvaluacionMedica"/>
+  <bpmn2:itemDefinition id="__TareaEvaluacionFisica_TaskNameInputXItem" structureRef="String"/>
+  <bpmn2:itemDefinition id="__TareaEvaluacionFisica_SkippableInputXItem" structureRef="Object"/>
+  <bpmn2:itemDefinition id="__TareaEvaluacionFisica_evaluacionFisicaOutputXItem" structureRef="es.prescripcionejercicio.EvaluacionFisica"/>
+  <bpmn2:itemDefinition id="__TareaPrescripcionFisica_TaskNameInputXItem" structureRef="String"/>
+  <bpmn2:itemDefinition id="__TareaPrescripcionFisica_SkippableInputXItem" structureRef="Object"/>
+  <bpmn2:itemDefinition id="__TareaPrescripcionFisica_prescripcionFisicaOutputXItem" structureRef="es.prescripcionejercicio.PrescripcionFisica"/>
+  <bpmn2:itemDefinition id="__TareaDisenoEntrenamiento_TaskNameInputXItem" structureRef="String"/>
+  <bpmn2:itemDefinition id="__TareaDisenoEntrenamiento_SkippableInputXItem" structureRef="Object"/>
+  <bpmn2:itemDefinition id="__TareaDisenoEntrenamiento_entrenamientoOutputXItem" structureRef="es.prescripcionejercicio.Entrenamiento"/>
+  <bpmn2:itemDefinition id="__TareaSubirEntrenamiento_TaskNameInputXItem" structureRef="String"/>
+  <bpmn2:itemDefinition id="__TareaSubirEntrenamiento_SkippableInputXItem" structureRef="Object"/>
+  <bpmn2:itemDefinition id="__TareaSeguimientoFisio_TaskNameInputXItem" structureRef="String"/>
+  <bpmn2:itemDefinition id="__TareaSeguimientoFisio_SkippableInputXItem" structureRef="Object"/>
+  <bpmn2:itemDefinition id="__TareaSeguimientoFisio_seguimientoFisioOutputXItem" structureRef="es.prescripcionejercicio.SeguimientoFisio"/>
+  <bpmn2:itemDefinition id="__TareaSeguimientoFisio_cambiaPrescripcionOutputXItem" structureRef="Boolean"/>
+  <bpmn2:itemDefinition id="__TareaSeguimientoMedico_TaskNameInputXItem" structureRef="String"/>
+  <bpmn2:itemDefinition id="__TareaSeguimientoMedico_SkippableInputXItem" structureRef="Object"/>
+  <bpmn2:itemDefinition id="__TareaSeguimientoMedico_seguimientoMedicoOutputXItem" structureRef="es.prescripcionejercicio.SeguimientoMedico"/>
+  <bpmn2:itemDefinition id="__TareaSeguimientoMedico_cambiaPrescripcionOutputXItem" structureRef="Boolean"/>
+  <!-- La señal SolicitudNuevaCita se referencia por su nombre (signalRef), sin elemento <signal>: así la entienden
+       jBPM 7 y Apache KIE 10, que tomaría el nombre de un structureRef inexistente (estudios/apache-kie). -->
+  <!-- Mejora 9: mensajes que lanzan los temporizadores; con la extensión de Kafka de KIE Server activa se
+       publican en Kafka (CloudEvents con la instancia en "source") y los atiende app-web. -->
+  <bpmn2:itemDefinition id="_RecordatorioCitaMensajeItem" structureRef="String"/>
+  <bpmn2:itemDefinition id="_TareaVencidaMensajeItem" structureRef="String"/>
+  <bpmn2:message id="RecordatorioCita" itemRef="_RecordatorioCitaMensajeItem" name="RecordatorioCita"/>
+  <bpmn2:message id="TareaVencida" itemRef="_TareaVencidaMensajeItem" name="TareaVencida"/>
+  <bpmn2:process id="exercise-prescription.PrescripcionEjercicio" drools:packageName="es.prescripcionejercicio" drools:version="1.0" drools:adHoc="false" name="PrescripcionEjercicio" isExecutable="true" processType="Public">
+    <bpmn2:extensionElements>
+      <drools:import name="es.prescripcionejercicio.EvaluacionMedica"/>
+      <drools:import name="es.prescripcionejercicio.EvaluacionFisica"/>
+      <drools:import name="es.prescripcionejercicio.PrescripcionFisica"/>
+      <drools:import name="es.prescripcionejercicio.Entrenamiento"/>
+      <drools:import name="es.prescripcionejercicio.SeguimientoFisio"/>
+      <drools:import name="es.prescripcionejercicio.SeguimientoMedico"/>
+      <drools:import name="es.prescripcionejercicio.ReprogramacionCita"/>
+    </bpmn2:extensionElements>
+    <bpmn2:property id="evaluacionMedica" itemSubjectRef="_evaluacionMedicaItem" name="evaluacionMedica"/>
+    <bpmn2:property id="evaluacionFisica" itemSubjectRef="_evaluacionFisicaItem" name="evaluacionFisica"/>
+    <bpmn2:property id="prescripcionFisica" itemSubjectRef="_prescripcionFisicaItem" name="prescripcionFisica"/>
+    <bpmn2:property id="entrenamiento" itemSubjectRef="_entrenamientoItem" name="entrenamiento"/>
+    <bpmn2:property id="seguimientoFisio" itemSubjectRef="_seguimientoFisioItem" name="seguimientoFisio"/>
+    <bpmn2:property id="seguimientoMedico" itemSubjectRef="_seguimientoMedicoItem" name="seguimientoMedico"/>
+    <bpmn2:property id="cambiaPrescripcion" itemSubjectRef="_cambiaPrescripcionItem" name="cambiaPrescripcion"/>
+    <bpmn2:property id="reprogramacionCita" itemSubjectRef="_reprogramacionCitaItem" name="reprogramacionCita"/>
+    <!-- Mejora 9: plazos de los temporizadores (ISO 8601); si no se pasan al iniciar, los fija ConfigurarPlazos -->
+    <bpmn2:property id="plazoRecordatorioCita" itemSubjectRef="_plazoRecordatorioCitaItem" name="plazoRecordatorioCita"/>
+    <bpmn2:property id="plazoTareaVencida" itemSubjectRef="_plazoTareaVencidaItem" name="plazoTareaVencida"/>
+    <bpmn2:startEvent id="Inicio" name="Inicio">
+      <bpmn2:extensionElements>
+        <drools:metaData name="elementname">
+          <drools:metaValue><![CDATA[Inicio]]></drools:metaValue>
+        </drools:metaData>
+      </bpmn2:extensionElements>
+      <bpmn2:outgoing>FlujoInicio</bpmn2:outgoing>
+    </bpmn2:startEvent>
+    <!-- Mejora 9: plazos por defecto (propiedades de sistema de KIE Server o valores fijos) -->
+    <bpmn2:scriptTask id="ConfigurarPlazos" name="Configurar plazos" scriptFormat="http://www.java.com/java">
+      <bpmn2:extensionElements>
+        <drools:metaData name="elementname">
+          <drools:metaValue><![CDATA[Configurar plazos]]></drools:metaValue>
+        </drools:metaData>
+      </bpmn2:extensionElements>
+      <bpmn2:incoming>FlujoInicio</bpmn2:incoming>
+      <bpmn2:outgoing>FlujoPlazosEvalMedica</bpmn2:outgoing>
+      <bpmn2:script><![CDATA[if (kcontext.getVariable("plazoRecordatorioCita") == null) {
+    kcontext.setVariable("plazoRecordatorioCita", System.getProperty("prescripcion.plazo-recordatorio-cita", "R2/P3D"));
+}
+if (kcontext.getVariable("plazoTareaVencida") == null) {
+    kcontext.setVariable("plazoTareaVencida", System.getProperty("prescripcion.plazo-tarea-vencida", "P5D"));
+}]]></bpmn2:script>
+    </bpmn2:scriptTask>
+    <bpmn2:userTask id="TareaEvaluacionMedica" name="Evaluación médica">
+      <bpmn2:extensionElements>
+        <drools:metaData name="elementname">
+          <drools:metaValue><![CDATA[Evaluación médica]]></drools:metaValue>
+        </drools:metaData>
+      </bpmn2:extensionElements>
+      <bpmn2:incoming>FlujoPlazosEvalMedica</bpmn2:incoming>
+      <bpmn2:outgoing>FlujoEvalMedicaGw</bpmn2:outgoing>
+      <bpmn2:ioSpecification>
+        <bpmn2:dataInput id="TareaEvaluacionMedica_TaskNameInputX" drools:dtype="String" itemSubjectRef="__TareaEvaluacionMedica_TaskNameInputXItem" name="TaskName"/>
+        <bpmn2:dataInput id="TareaEvaluacionMedica_SkippableInputX" drools:dtype="Object" itemSubjectRef="__TareaEvaluacionMedica_SkippableInputXItem" name="Skippable"/>
+        <bpmn2:dataOutput id="TareaEvaluacionMedica_evaluacionMedicaOutputX" drools:dtype="es.prescripcionejercicio.EvaluacionMedica" itemSubjectRef="__TareaEvaluacionMedica_evaluacionMedicaOutputXItem" name="evaluacionMedica"/>
+        <bpmn2:inputSet>
+          <bpmn2:dataInputRefs>TareaEvaluacionMedica_TaskNameInputX</bpmn2:dataInputRefs>
+          <bpmn2:dataInputRefs>TareaEvaluacionMedica_SkippableInputX</bpmn2:dataInputRefs>
+        </bpmn2:inputSet>
+        <bpmn2:outputSet>
+          <bpmn2:dataOutputRefs>TareaEvaluacionMedica_evaluacionMedicaOutputX</bpmn2:dataOutputRefs>
+        </bpmn2:outputSet>
+      </bpmn2:ioSpecification>
+      <bpmn2:dataInputAssociation>
+        <bpmn2:targetRef>TareaEvaluacionMedica_TaskNameInputX</bpmn2:targetRef>
+        <bpmn2:assignment>
+          <bpmn2:from xsi:type="bpmn2:tFormalExpression"><![CDATA[EvaluacionMedica]]></bpmn2:from>
+          <bpmn2:to xsi:type="bpmn2:tFormalExpression"><![CDATA[TareaEvaluacionMedica_TaskNameInputX]]></bpmn2:to>
+        </bpmn2:assignment>
+      </bpmn2:dataInputAssociation>
+      <bpmn2:dataInputAssociation>
+        <bpmn2:targetRef>TareaEvaluacionMedica_SkippableInputX</bpmn2:targetRef>
+        <bpmn2:assignment>
+          <bpmn2:from xsi:type="bpmn2:tFormalExpression"><![CDATA[false]]></bpmn2:from>
+          <bpmn2:to xsi:type="bpmn2:tFormalExpression"><![CDATA[TareaEvaluacionMedica_SkippableInputX]]></bpmn2:to>
+        </bpmn2:assignment>
+      </bpmn2:dataInputAssociation>
+      <bpmn2:dataOutputAssociation>
+        <bpmn2:sourceRef>TareaEvaluacionMedica_evaluacionMedicaOutputX</bpmn2:sourceRef>
+        <bpmn2:targetRef>evaluacionMedica</bpmn2:targetRef>
+      </bpmn2:dataOutputAssociation>
+      <bpmn2:potentialOwner id="_TareaEvaluacionMedica_PotentialOwner1">
+        <bpmn2:resourceAssignmentExpression id="_TareaEvaluacionMedica_PotentialOwner1Expr">
+          <bpmn2:formalExpression>medico</bpmn2:formalExpression>
+        </bpmn2:resourceAssignmentExpression>
+      </bpmn2:potentialOwner>
+      <bpmn2:potentialOwner id="_TareaEvaluacionMedica_PotentialOwner2">
+        <bpmn2:resourceAssignmentExpression id="_TareaEvaluacionMedica_PotentialOwner2Expr">
+          <bpmn2:formalExpression>admin</bpmn2:formalExpression>
+        </bpmn2:resourceAssignmentExpression>
+      </bpmn2:potentialOwner>
+    </bpmn2:userTask>
+    <bpmn2:userTask id="TareaEvaluacionFisica" name="Evaluación física">
+      <bpmn2:extensionElements>
+        <drools:metaData name="elementname">
+          <drools:metaValue><![CDATA[Evaluación física]]></drools:metaValue>
+        </drools:metaData>
+      </bpmn2:extensionElements>
+      <bpmn2:incoming>FlujoRevisionSi</bpmn2:incoming>
+      <bpmn2:outgoing>FlujoEvalFisicaJoinA</bpmn2:outgoing>
+      <bpmn2:ioSpecification>
+        <bpmn2:dataInput id="TareaEvaluacionFisica_TaskNameInputX" drools:dtype="String" itemSubjectRef="__TareaEvaluacionFisica_TaskNameInputXItem" name="TaskName"/>
+        <bpmn2:dataInput id="TareaEvaluacionFisica_SkippableInputX" drools:dtype="Object" itemSubjectRef="__TareaEvaluacionFisica_SkippableInputXItem" name="Skippable"/>
+        <bpmn2:dataOutput id="TareaEvaluacionFisica_evaluacionFisicaOutputX" drools:dtype="es.prescripcionejercicio.EvaluacionFisica" itemSubjectRef="__TareaEvaluacionFisica_evaluacionFisicaOutputXItem" name="evaluacionFisica"/>
+        <bpmn2:inputSet>
+          <bpmn2:dataInputRefs>TareaEvaluacionFisica_TaskNameInputX</bpmn2:dataInputRefs>
+          <bpmn2:dataInputRefs>TareaEvaluacionFisica_SkippableInputX</bpmn2:dataInputRefs>
+        </bpmn2:inputSet>
+        <bpmn2:outputSet>
+          <bpmn2:dataOutputRefs>TareaEvaluacionFisica_evaluacionFisicaOutputX</bpmn2:dataOutputRefs>
+        </bpmn2:outputSet>
+      </bpmn2:ioSpecification>
+      <bpmn2:dataInputAssociation>
+        <bpmn2:targetRef>TareaEvaluacionFisica_TaskNameInputX</bpmn2:targetRef>
+        <bpmn2:assignment>
+          <bpmn2:from xsi:type="bpmn2:tFormalExpression"><![CDATA[EvaluacionFisica]]></bpmn2:from>
+          <bpmn2:to xsi:type="bpmn2:tFormalExpression"><![CDATA[TareaEvaluacionFisica_TaskNameInputX]]></bpmn2:to>
+        </bpmn2:assignment>
+      </bpmn2:dataInputAssociation>
+      <bpmn2:dataInputAssociation>
+        <bpmn2:targetRef>TareaEvaluacionFisica_SkippableInputX</bpmn2:targetRef>
+        <bpmn2:assignment>
+          <bpmn2:from xsi:type="bpmn2:tFormalExpression"><![CDATA[false]]></bpmn2:from>
+          <bpmn2:to xsi:type="bpmn2:tFormalExpression"><![CDATA[TareaEvaluacionFisica_SkippableInputX]]></bpmn2:to>
+        </bpmn2:assignment>
+      </bpmn2:dataInputAssociation>
+      <bpmn2:dataOutputAssociation>
+        <bpmn2:sourceRef>TareaEvaluacionFisica_evaluacionFisicaOutputX</bpmn2:sourceRef>
+        <bpmn2:targetRef>evaluacionFisica</bpmn2:targetRef>
+      </bpmn2:dataOutputAssociation>
+      <bpmn2:potentialOwner id="_TareaEvaluacionFisica_PotentialOwner1">
+        <bpmn2:resourceAssignmentExpression id="_TareaEvaluacionFisica_PotentialOwner1Expr">
+          <bpmn2:formalExpression>fisio1</bpmn2:formalExpression>
+        </bpmn2:resourceAssignmentExpression>
+      </bpmn2:potentialOwner>
+      <bpmn2:potentialOwner id="_TareaEvaluacionFisica_PotentialOwner2">
+        <bpmn2:resourceAssignmentExpression id="_TareaEvaluacionFisica_PotentialOwner2Expr">
+          <bpmn2:formalExpression>admin</bpmn2:formalExpression>
+        </bpmn2:resourceAssignmentExpression>
+      </bpmn2:potentialOwner>
+    </bpmn2:userTask>
+    <bpmn2:userTask id="TareaPrescripcionFisica" name="Prescripción física">
+      <bpmn2:extensionElements>
+        <drools:metaData name="elementname">
+          <drools:metaValue><![CDATA[Prescripción física]]></drools:metaValue>
+        </drools:metaData>
+      </bpmn2:extensionElements>
+      <bpmn2:incoming>FlujoJoinAPrescripcion</bpmn2:incoming>
+      <bpmn2:outgoing>FlujoPrescripcionDiseno</bpmn2:outgoing>
+      <bpmn2:ioSpecification>
+        <bpmn2:dataInput id="TareaPrescripcionFisica_TaskNameInputX" drools:dtype="String" itemSubjectRef="__TareaPrescripcionFisica_TaskNameInputXItem" name="TaskName"/>
+        <bpmn2:dataInput id="TareaPrescripcionFisica_SkippableInputX" drools:dtype="Object" itemSubjectRef="__TareaPrescripcionFisica_SkippableInputXItem" name="Skippable"/>
+        <bpmn2:dataOutput id="TareaPrescripcionFisica_prescripcionFisicaOutputX" drools:dtype="es.prescripcionejercicio.PrescripcionFisica" itemSubjectRef="__TareaPrescripcionFisica_prescripcionFisicaOutputXItem" name="prescripcionFisica"/>
+        <bpmn2:inputSet>
+          <bpmn2:dataInputRefs>TareaPrescripcionFisica_TaskNameInputX</bpmn2:dataInputRefs>
+          <bpmn2:dataInputRefs>TareaPrescripcionFisica_SkippableInputX</bpmn2:dataInputRefs>
+        </bpmn2:inputSet>
+        <bpmn2:outputSet>
+          <bpmn2:dataOutputRefs>TareaPrescripcionFisica_prescripcionFisicaOutputX</bpmn2:dataOutputRefs>
+        </bpmn2:outputSet>
+      </bpmn2:ioSpecification>
+      <bpmn2:dataInputAssociation>
+        <bpmn2:targetRef>TareaPrescripcionFisica_TaskNameInputX</bpmn2:targetRef>
+        <bpmn2:assignment>
+          <bpmn2:from xsi:type="bpmn2:tFormalExpression"><![CDATA[PrescripcionFisica]]></bpmn2:from>
+          <bpmn2:to xsi:type="bpmn2:tFormalExpression"><![CDATA[TareaPrescripcionFisica_TaskNameInputX]]></bpmn2:to>
+        </bpmn2:assignment>
+      </bpmn2:dataInputAssociation>
+      <bpmn2:dataInputAssociation>
+        <bpmn2:targetRef>TareaPrescripcionFisica_SkippableInputX</bpmn2:targetRef>
+        <bpmn2:assignment>
+          <bpmn2:from xsi:type="bpmn2:tFormalExpression"><![CDATA[false]]></bpmn2:from>
+          <bpmn2:to xsi:type="bpmn2:tFormalExpression"><![CDATA[TareaPrescripcionFisica_SkippableInputX]]></bpmn2:to>
+        </bpmn2:assignment>
+      </bpmn2:dataInputAssociation>
+      <bpmn2:dataOutputAssociation>
+        <bpmn2:sourceRef>TareaPrescripcionFisica_prescripcionFisicaOutputX</bpmn2:sourceRef>
+        <bpmn2:targetRef>prescripcionFisica</bpmn2:targetRef>
+      </bpmn2:dataOutputAssociation>
+      <bpmn2:potentialOwner id="_TareaPrescripcionFisica_PotentialOwner1">
+        <bpmn2:resourceAssignmentExpression id="_TareaPrescripcionFisica_PotentialOwner1Expr">
+          <bpmn2:formalExpression>fisio1</bpmn2:formalExpression>
+        </bpmn2:resourceAssignmentExpression>
+      </bpmn2:potentialOwner>
+      <bpmn2:potentialOwner id="_TareaPrescripcionFisica_PotentialOwner2">
+        <bpmn2:resourceAssignmentExpression id="_TareaPrescripcionFisica_PotentialOwner2Expr">
+          <bpmn2:formalExpression>admin</bpmn2:formalExpression>
+        </bpmn2:resourceAssignmentExpression>
+      </bpmn2:potentialOwner>
+    </bpmn2:userTask>
+    <bpmn2:userTask id="TareaDisenoEntrenamiento" name="Diseño de entrenamiento">
+      <bpmn2:extensionElements>
+        <drools:metaData name="elementname">
+          <drools:metaValue><![CDATA[Diseño de entrenamiento]]></drools:metaValue>
+        </drools:metaData>
+      </bpmn2:extensionElements>
+      <bpmn2:incoming>FlujoPrescripcionDiseno</bpmn2:incoming>
+      <bpmn2:outgoing>FlujoDisenoSubir</bpmn2:outgoing>
+      <bpmn2:ioSpecification>
+        <bpmn2:dataInput id="TareaDisenoEntrenamiento_TaskNameInputX" drools:dtype="String" itemSubjectRef="__TareaDisenoEntrenamiento_TaskNameInputXItem" name="TaskName"/>
+        <bpmn2:dataInput id="TareaDisenoEntrenamiento_SkippableInputX" drools:dtype="Object" itemSubjectRef="__TareaDisenoEntrenamiento_SkippableInputXItem" name="Skippable"/>
+        <bpmn2:dataOutput id="TareaDisenoEntrenamiento_entrenamientoOutputX" drools:dtype="es.prescripcionejercicio.Entrenamiento" itemSubjectRef="__TareaDisenoEntrenamiento_entrenamientoOutputXItem" name="entrenamiento"/>
+        <bpmn2:inputSet>
+          <bpmn2:dataInputRefs>TareaDisenoEntrenamiento_TaskNameInputX</bpmn2:dataInputRefs>
+          <bpmn2:dataInputRefs>TareaDisenoEntrenamiento_SkippableInputX</bpmn2:dataInputRefs>
+        </bpmn2:inputSet>
+        <bpmn2:outputSet>
+          <bpmn2:dataOutputRefs>TareaDisenoEntrenamiento_entrenamientoOutputX</bpmn2:dataOutputRefs>
+        </bpmn2:outputSet>
+      </bpmn2:ioSpecification>
+      <bpmn2:dataInputAssociation>
+        <bpmn2:targetRef>TareaDisenoEntrenamiento_TaskNameInputX</bpmn2:targetRef>
+        <bpmn2:assignment>
+          <bpmn2:from xsi:type="bpmn2:tFormalExpression"><![CDATA[DisenoEntrenamiento]]></bpmn2:from>
+          <bpmn2:to xsi:type="bpmn2:tFormalExpression"><![CDATA[TareaDisenoEntrenamiento_TaskNameInputX]]></bpmn2:to>
+        </bpmn2:assignment>
+      </bpmn2:dataInputAssociation>
+      <bpmn2:dataInputAssociation>
+        <bpmn2:targetRef>TareaDisenoEntrenamiento_SkippableInputX</bpmn2:targetRef>
+        <bpmn2:assignment>
+          <bpmn2:from xsi:type="bpmn2:tFormalExpression"><![CDATA[false]]></bpmn2:from>
+          <bpmn2:to xsi:type="bpmn2:tFormalExpression"><![CDATA[TareaDisenoEntrenamiento_SkippableInputX]]></bpmn2:to>
+        </bpmn2:assignment>
+      </bpmn2:dataInputAssociation>
+      <bpmn2:dataOutputAssociation>
+        <bpmn2:sourceRef>TareaDisenoEntrenamiento_entrenamientoOutputX</bpmn2:sourceRef>
+        <bpmn2:targetRef>entrenamiento</bpmn2:targetRef>
+      </bpmn2:dataOutputAssociation>
+      <bpmn2:potentialOwner id="_TareaDisenoEntrenamiento_PotentialOwner1">
+        <bpmn2:resourceAssignmentExpression id="_TareaDisenoEntrenamiento_PotentialOwner1Expr">
+          <bpmn2:formalExpression>fisio2</bpmn2:formalExpression>
+        </bpmn2:resourceAssignmentExpression>
+      </bpmn2:potentialOwner>
+      <bpmn2:potentialOwner id="_TareaDisenoEntrenamiento_PotentialOwner2">
+        <bpmn2:resourceAssignmentExpression id="_TareaDisenoEntrenamiento_PotentialOwner2Expr">
+          <bpmn2:formalExpression>admin</bpmn2:formalExpression>
+        </bpmn2:resourceAssignmentExpression>
+      </bpmn2:potentialOwner>
+    </bpmn2:userTask>
+    <bpmn2:userTask id="TareaSubirEntrenamiento" name="Subir entrenamiento">
+      <bpmn2:extensionElements>
+        <drools:metaData name="elementname">
+          <drools:metaValue><![CDATA[Subir entrenamiento]]></drools:metaValue>
+        </drools:metaData>
+      </bpmn2:extensionElements>
+      <bpmn2:incoming>FlujoDisenoSubir</bpmn2:incoming>
+      <bpmn2:outgoing>FlujoSubirJoinB</bpmn2:outgoing>
+      <bpmn2:ioSpecification>
+        <bpmn2:dataInput id="TareaSubirEntrenamiento_TaskNameInputX" drools:dtype="String" itemSubjectRef="__TareaSubirEntrenamiento_TaskNameInputXItem" name="TaskName"/>
+        <bpmn2:dataInput id="TareaSubirEntrenamiento_SkippableInputX" drools:dtype="Object" itemSubjectRef="__TareaSubirEntrenamiento_SkippableInputXItem" name="Skippable"/>
+        <bpmn2:inputSet>
+          <bpmn2:dataInputRefs>TareaSubirEntrenamiento_TaskNameInputX</bpmn2:dataInputRefs>
+          <bpmn2:dataInputRefs>TareaSubirEntrenamiento_SkippableInputX</bpmn2:dataInputRefs>
+        </bpmn2:inputSet>
+        <bpmn2:outputSet>
+        </bpmn2:outputSet>
+      </bpmn2:ioSpecification>
+      <bpmn2:dataInputAssociation>
+        <bpmn2:targetRef>TareaSubirEntrenamiento_TaskNameInputX</bpmn2:targetRef>
+        <bpmn2:assignment>
+          <bpmn2:from xsi:type="bpmn2:tFormalExpression"><![CDATA[SubirEntrenamiento]]></bpmn2:from>
+          <bpmn2:to xsi:type="bpmn2:tFormalExpression"><![CDATA[TareaSubirEntrenamiento_TaskNameInputX]]></bpmn2:to>
+        </bpmn2:assignment>
+      </bpmn2:dataInputAssociation>
+      <bpmn2:dataInputAssociation>
+        <bpmn2:targetRef>TareaSubirEntrenamiento_SkippableInputX</bpmn2:targetRef>
+        <bpmn2:assignment>
+          <bpmn2:from xsi:type="bpmn2:tFormalExpression"><![CDATA[false]]></bpmn2:from>
+          <bpmn2:to xsi:type="bpmn2:tFormalExpression"><![CDATA[TareaSubirEntrenamiento_SkippableInputX]]></bpmn2:to>
+        </bpmn2:assignment>
+      </bpmn2:dataInputAssociation>
+      <bpmn2:potentialOwner id="_TareaSubirEntrenamiento_PotentialOwner1">
+        <bpmn2:resourceAssignmentExpression id="_TareaSubirEntrenamiento_PotentialOwner1Expr">
+          <bpmn2:formalExpression>fisio2</bpmn2:formalExpression>
+        </bpmn2:resourceAssignmentExpression>
+      </bpmn2:potentialOwner>
+      <bpmn2:potentialOwner id="_TareaSubirEntrenamiento_PotentialOwner2">
+        <bpmn2:resourceAssignmentExpression id="_TareaSubirEntrenamiento_PotentialOwner2Expr">
+          <bpmn2:formalExpression>admin</bpmn2:formalExpression>
+        </bpmn2:resourceAssignmentExpression>
+      </bpmn2:potentialOwner>
+    </bpmn2:userTask>
+    <bpmn2:userTask id="TareaSeguimientoFisio" name="Seguimiento fisioterapéutico">
+      <bpmn2:extensionElements>
+        <drools:metaData name="elementname">
+          <drools:metaValue><![CDATA[Seguimiento fisioterapéutico]]></drools:metaValue>
+        </drools:metaData>
+      </bpmn2:extensionElements>
+      <bpmn2:incoming>FlujoJoinBSegFisio</bpmn2:incoming>
+      <bpmn2:outgoing>FlujoSegFisioGw</bpmn2:outgoing>
+      <bpmn2:ioSpecification>
+        <bpmn2:dataInput id="TareaSeguimientoFisio_TaskNameInputX" drools:dtype="String" itemSubjectRef="__TareaSeguimientoFisio_TaskNameInputXItem" name="TaskName"/>
+        <bpmn2:dataInput id="TareaSeguimientoFisio_SkippableInputX" drools:dtype="Object" itemSubjectRef="__TareaSeguimientoFisio_SkippableInputXItem" name="Skippable"/>
+        <bpmn2:dataOutput id="TareaSeguimientoFisio_seguimientoFisioOutputX" drools:dtype="es.prescripcionejercicio.SeguimientoFisio" itemSubjectRef="__TareaSeguimientoFisio_seguimientoFisioOutputXItem" name="seguimientoFisio"/>
+        <bpmn2:dataOutput id="TareaSeguimientoFisio_cambiaPrescripcionOutputX" drools:dtype="Boolean" itemSubjectRef="__TareaSeguimientoFisio_cambiaPrescripcionOutputXItem" name="cambiaPrescripcion"/>
+        <bpmn2:inputSet>
+          <bpmn2:dataInputRefs>TareaSeguimientoFisio_TaskNameInputX</bpmn2:dataInputRefs>
+          <bpmn2:dataInputRefs>TareaSeguimientoFisio_SkippableInputX</bpmn2:dataInputRefs>
+        </bpmn2:inputSet>
+        <bpmn2:outputSet>
+          <bpmn2:dataOutputRefs>TareaSeguimientoFisio_seguimientoFisioOutputX</bpmn2:dataOutputRefs>
+          <bpmn2:dataOutputRefs>TareaSeguimientoFisio_cambiaPrescripcionOutputX</bpmn2:dataOutputRefs>
+        </bpmn2:outputSet>
+      </bpmn2:ioSpecification>
+      <bpmn2:dataInputAssociation>
+        <bpmn2:targetRef>TareaSeguimientoFisio_TaskNameInputX</bpmn2:targetRef>
+        <bpmn2:assignment>
+          <bpmn2:from xsi:type="bpmn2:tFormalExpression"><![CDATA[SeguimientoFisio]]></bpmn2:from>
+          <bpmn2:to xsi:type="bpmn2:tFormalExpression"><![CDATA[TareaSeguimientoFisio_TaskNameInputX]]></bpmn2:to>
+        </bpmn2:assignment>
+      </bpmn2:dataInputAssociation>
+      <bpmn2:dataInputAssociation>
+        <bpmn2:targetRef>TareaSeguimientoFisio_SkippableInputX</bpmn2:targetRef>
+        <bpmn2:assignment>
+          <bpmn2:from xsi:type="bpmn2:tFormalExpression"><![CDATA[false]]></bpmn2:from>
+          <bpmn2:to xsi:type="bpmn2:tFormalExpression"><![CDATA[TareaSeguimientoFisio_SkippableInputX]]></bpmn2:to>
+        </bpmn2:assignment>
+      </bpmn2:dataInputAssociation>
+      <bpmn2:dataOutputAssociation>
+        <bpmn2:sourceRef>TareaSeguimientoFisio_seguimientoFisioOutputX</bpmn2:sourceRef>
+        <bpmn2:targetRef>seguimientoFisio</bpmn2:targetRef>
+      </bpmn2:dataOutputAssociation>
+      <bpmn2:dataOutputAssociation>
+        <bpmn2:sourceRef>TareaSeguimientoFisio_cambiaPrescripcionOutputX</bpmn2:sourceRef>
+        <bpmn2:targetRef>cambiaPrescripcion</bpmn2:targetRef>
+      </bpmn2:dataOutputAssociation>
+      <bpmn2:potentialOwner id="_TareaSeguimientoFisio_PotentialOwner1">
+        <bpmn2:resourceAssignmentExpression id="_TareaSeguimientoFisio_PotentialOwner1Expr">
+          <bpmn2:formalExpression>fisio1</bpmn2:formalExpression>
+        </bpmn2:resourceAssignmentExpression>
+      </bpmn2:potentialOwner>
+      <bpmn2:potentialOwner id="_TareaSeguimientoFisio_PotentialOwner2">
+        <bpmn2:resourceAssignmentExpression id="_TareaSeguimientoFisio_PotentialOwner2Expr">
+          <bpmn2:formalExpression>admin</bpmn2:formalExpression>
+        </bpmn2:resourceAssignmentExpression>
+      </bpmn2:potentialOwner>
+    </bpmn2:userTask>
+    <bpmn2:userTask id="TareaSeguimientoMedico" name="Seguimiento médico">
+      <bpmn2:extensionElements>
+        <drools:metaData name="elementname">
+          <drools:metaValue><![CDATA[Seguimiento médico]]></drools:metaValue>
+        </drools:metaData>
+      </bpmn2:extensionElements>
+      <bpmn2:incoming>FlujoSegMedicoSi</bpmn2:incoming>
+      <bpmn2:outgoing>FlujoSegMedicoGw</bpmn2:outgoing>
+      <bpmn2:ioSpecification>
+        <bpmn2:dataInput id="TareaSeguimientoMedico_TaskNameInputX" drools:dtype="String" itemSubjectRef="__TareaSeguimientoMedico_TaskNameInputXItem" name="TaskName"/>
+        <bpmn2:dataInput id="TareaSeguimientoMedico_SkippableInputX" drools:dtype="Object" itemSubjectRef="__TareaSeguimientoMedico_SkippableInputXItem" name="Skippable"/>
+        <bpmn2:dataOutput id="TareaSeguimientoMedico_seguimientoMedicoOutputX" drools:dtype="es.prescripcionejercicio.SeguimientoMedico" itemSubjectRef="__TareaSeguimientoMedico_seguimientoMedicoOutputXItem" name="seguimientoMedico"/>
+        <bpmn2:dataOutput id="TareaSeguimientoMedico_cambiaPrescripcionOutputX" drools:dtype="Boolean" itemSubjectRef="__TareaSeguimientoMedico_cambiaPrescripcionOutputXItem" name="cambiaPrescripcion"/>
+        <bpmn2:inputSet>
+          <bpmn2:dataInputRefs>TareaSeguimientoMedico_TaskNameInputX</bpmn2:dataInputRefs>
+          <bpmn2:dataInputRefs>TareaSeguimientoMedico_SkippableInputX</bpmn2:dataInputRefs>
+        </bpmn2:inputSet>
+        <bpmn2:outputSet>
+          <bpmn2:dataOutputRefs>TareaSeguimientoMedico_seguimientoMedicoOutputX</bpmn2:dataOutputRefs>
+          <bpmn2:dataOutputRefs>TareaSeguimientoMedico_cambiaPrescripcionOutputX</bpmn2:dataOutputRefs>
+        </bpmn2:outputSet>
+      </bpmn2:ioSpecification>
+      <bpmn2:dataInputAssociation>
+        <bpmn2:targetRef>TareaSeguimientoMedico_TaskNameInputX</bpmn2:targetRef>
+        <bpmn2:assignment>
+          <bpmn2:from xsi:type="bpmn2:tFormalExpression"><![CDATA[SeguimientoMedico]]></bpmn2:from>
+          <bpmn2:to xsi:type="bpmn2:tFormalExpression"><![CDATA[TareaSeguimientoMedico_TaskNameInputX]]></bpmn2:to>
+        </bpmn2:assignment>
+      </bpmn2:dataInputAssociation>
+      <bpmn2:dataInputAssociation>
+        <bpmn2:targetRef>TareaSeguimientoMedico_SkippableInputX</bpmn2:targetRef>
+        <bpmn2:assignment>
+          <bpmn2:from xsi:type="bpmn2:tFormalExpression"><![CDATA[false]]></bpmn2:from>
+          <bpmn2:to xsi:type="bpmn2:tFormalExpression"><![CDATA[TareaSeguimientoMedico_SkippableInputX]]></bpmn2:to>
+        </bpmn2:assignment>
+      </bpmn2:dataInputAssociation>
+      <bpmn2:dataOutputAssociation>
+        <bpmn2:sourceRef>TareaSeguimientoMedico_seguimientoMedicoOutputX</bpmn2:sourceRef>
+        <bpmn2:targetRef>seguimientoMedico</bpmn2:targetRef>
+      </bpmn2:dataOutputAssociation>
+      <bpmn2:dataOutputAssociation>
+        <bpmn2:sourceRef>TareaSeguimientoMedico_cambiaPrescripcionOutputX</bpmn2:sourceRef>
+        <bpmn2:targetRef>cambiaPrescripcion</bpmn2:targetRef>
+      </bpmn2:dataOutputAssociation>
+      <bpmn2:potentialOwner id="_TareaSeguimientoMedico_PotentialOwner1">
+        <bpmn2:resourceAssignmentExpression id="_TareaSeguimientoMedico_PotentialOwner1Expr">
+          <bpmn2:formalExpression>medico</bpmn2:formalExpression>
+        </bpmn2:resourceAssignmentExpression>
+      </bpmn2:potentialOwner>
+      <bpmn2:potentialOwner id="_TareaSeguimientoMedico_PotentialOwner2">
+        <bpmn2:resourceAssignmentExpression id="_TareaSeguimientoMedico_PotentialOwner2Expr">
+          <bpmn2:formalExpression>admin</bpmn2:formalExpression>
+        </bpmn2:resourceAssignmentExpression>
+      </bpmn2:potentialOwner>
+    </bpmn2:userTask>
+    <bpmn2:exclusiveGateway id="GwNecesitaRevisionFisio" name="¿Necesita revisión fisio?" gatewayDirection="Diverging" default="FlujoRevisionNo">
+      <bpmn2:extensionElements>
+        <drools:metaData name="elementname">
+          <drools:metaValue><![CDATA[¿Necesita revisión fisio?]]></drools:metaValue>
+        </drools:metaData>
+      </bpmn2:extensionElements>
+      <bpmn2:incoming>FlujoEvalMedicaGw</bpmn2:incoming>
+      <bpmn2:outgoing>FlujoRevisionNo</bpmn2:outgoing>
+      <bpmn2:outgoing>FlujoRevisionSi</bpmn2:outgoing>
+    </bpmn2:exclusiveGateway>
+    <bpmn2:exclusiveGateway id="GwJoinA" gatewayDirection="Converging">
+      <bpmn2:incoming>FlujoEvalFisicaJoinA</bpmn2:incoming>
+      <bpmn2:incoming>FlujoCambiaSi</bpmn2:incoming>
+      <bpmn2:outgoing>FlujoJoinAPrescripcion</bpmn2:outgoing>
+    </bpmn2:exclusiveGateway>
+    <bpmn2:exclusiveGateway id="GwJoinB" gatewayDirection="Converging">
+      <bpmn2:incoming>FlujoSubirJoinB</bpmn2:incoming>
+      <bpmn2:incoming>FlujoCambiaNo</bpmn2:incoming>
+      <bpmn2:outgoing>FlujoJoinBSegFisio</bpmn2:outgoing>
+    </bpmn2:exclusiveGateway>
+    <bpmn2:exclusiveGateway id="GwSeguimientoMedico" name="¿Seguimiento médico?" gatewayDirection="Diverging" default="FlujoSegMedicoNo">
+      <bpmn2:extensionElements>
+        <drools:metaData name="elementname">
+          <drools:metaValue><![CDATA[¿Seguimiento médico?]]></drools:metaValue>
+        </drools:metaData>
+      </bpmn2:extensionElements>
+      <bpmn2:incoming>FlujoSegFisioGw</bpmn2:incoming>
+      <bpmn2:outgoing>FlujoSegMedicoSi</bpmn2:outgoing>
+      <bpmn2:outgoing>FlujoSegMedicoNo</bpmn2:outgoing>
+    </bpmn2:exclusiveGateway>
+    <bpmn2:exclusiveGateway id="GwNecesitaContinuar" name="¿Necesita continuar?" gatewayDirection="Diverging" default="FlujoContinuarNo">
+      <bpmn2:extensionElements>
+        <drools:metaData name="elementname">
+          <drools:metaValue><![CDATA[¿Necesita continuar?]]></drools:metaValue>
+        </drools:metaData>
+      </bpmn2:extensionElements>
+      <bpmn2:incoming>FlujoSegMedicoGw</bpmn2:incoming>
+      <bpmn2:outgoing>FlujoContinuarNo</bpmn2:outgoing>
+      <bpmn2:outgoing>FlujoContinuarSi</bpmn2:outgoing>
+    </bpmn2:exclusiveGateway>
+    <bpmn2:exclusiveGateway id="GwJoinC" gatewayDirection="Converging">
+      <bpmn2:incoming>FlujoSegMedicoNo</bpmn2:incoming>
+      <bpmn2:incoming>FlujoContinuarSi</bpmn2:incoming>
+      <bpmn2:outgoing>FlujoJoinCGw</bpmn2:outgoing>
+    </bpmn2:exclusiveGateway>
+    <bpmn2:exclusiveGateway id="GwCambiaPrescripcion" name="¿Cambia prescripción?" gatewayDirection="Diverging" default="FlujoCambiaNo">
+      <bpmn2:extensionElements>
+        <drools:metaData name="elementname">
+          <drools:metaValue><![CDATA[¿Cambia prescripción?]]></drools:metaValue>
+        </drools:metaData>
+      </bpmn2:extensionElements>
+      <bpmn2:incoming>FlujoJoinCGw</bpmn2:incoming>
+      <bpmn2:outgoing>FlujoCambiaSi</bpmn2:outgoing>
+      <bpmn2:outgoing>FlujoCambiaNo</bpmn2:outgoing>
+    </bpmn2:exclusiveGateway>
+    <bpmn2:endEvent id="Fin1" name="fin1">
+      <bpmn2:extensionElements>
+        <drools:metaData name="elementname">
+          <drools:metaValue><![CDATA[fin1]]></drools:metaValue>
+        </drools:metaData>
+      </bpmn2:extensionElements>
+      <bpmn2:incoming>FlujoRevisionNo</bpmn2:incoming>
+    </bpmn2:endEvent>
+    <bpmn2:endEvent id="Fin2" name="fin2">
+      <bpmn2:extensionElements>
+        <drools:metaData name="elementname">
+          <drools:metaValue><![CDATA[fin2]]></drools:metaValue>
+        </drools:metaData>
+      </bpmn2:extensionElements>
+      <bpmn2:incoming>FlujoContinuarNo</bpmn2:incoming>
+    </bpmn2:endEvent>
+    <bpmn2:sequenceFlow id="FlujoInicio" sourceRef="Inicio" targetRef="ConfigurarPlazos"/>
+    <bpmn2:sequenceFlow id="FlujoPlazosEvalMedica" sourceRef="ConfigurarPlazos" targetRef="TareaEvaluacionMedica"/>
+    <bpmn2:sequenceFlow id="FlujoEvalMedicaGw" sourceRef="TareaEvaluacionMedica" targetRef="GwNecesitaRevisionFisio"/>
+    <bpmn2:sequenceFlow id="FlujoRevisionNo" name="NO" sourceRef="GwNecesitaRevisionFisio" targetRef="Fin1">
+      <bpmn2:extensionElements>
+        <drools:metaData name="elementname">
+          <drools:metaValue><![CDATA[NO]]></drools:metaValue>
+        </drools:metaData>
+      </bpmn2:extensionElements>
+      <bpmn2:conditionExpression xsi:type="bpmn2:tFormalExpression" language="http://www.java.com/java"><![CDATA[return evaluacionMedica == null || !Boolean.TRUE.equals(evaluacionMedica.getNecesitaRevisionFisio());]]></bpmn2:conditionExpression>
+    </bpmn2:sequenceFlow>
+    <bpmn2:sequenceFlow id="FlujoRevisionSi" name="SI" sourceRef="GwNecesitaRevisionFisio" targetRef="TareaEvaluacionFisica">
+      <bpmn2:extensionElements>
+        <drools:metaData name="elementname">
+          <drools:metaValue><![CDATA[SI]]></drools:metaValue>
+        </drools:metaData>
+      </bpmn2:extensionElements>
+      <bpmn2:conditionExpression xsi:type="bpmn2:tFormalExpression" language="http://www.java.com/java"><![CDATA[return evaluacionMedica != null && Boolean.TRUE.equals(evaluacionMedica.getNecesitaRevisionFisio());]]></bpmn2:conditionExpression>
+    </bpmn2:sequenceFlow>
+    <bpmn2:sequenceFlow id="FlujoEvalFisicaJoinA" sourceRef="TareaEvaluacionFisica" targetRef="GwJoinA"/>
+    <bpmn2:sequenceFlow id="FlujoJoinAPrescripcion" sourceRef="GwJoinA" targetRef="TareaPrescripcionFisica"/>
+    <bpmn2:sequenceFlow id="FlujoPrescripcionDiseno" sourceRef="TareaPrescripcionFisica" targetRef="TareaDisenoEntrenamiento"/>
+    <bpmn2:sequenceFlow id="FlujoDisenoSubir" sourceRef="TareaDisenoEntrenamiento" targetRef="TareaSubirEntrenamiento"/>
+    <bpmn2:sequenceFlow id="FlujoSubirJoinB" sourceRef="TareaSubirEntrenamiento" targetRef="GwJoinB"/>
+    <bpmn2:sequenceFlow id="FlujoJoinBSegFisio" sourceRef="GwJoinB" targetRef="TareaSeguimientoFisio"/>
+    <bpmn2:sequenceFlow id="FlujoSegFisioGw" sourceRef="TareaSeguimientoFisio" targetRef="GwSeguimientoMedico"/>
+    <bpmn2:sequenceFlow id="FlujoSegMedicoSi" name="SI" sourceRef="GwSeguimientoMedico" targetRef="TareaSeguimientoMedico">
+      <bpmn2:extensionElements>
+        <drools:metaData name="elementname">
+          <drools:metaValue><![CDATA[SI]]></drools:metaValue>
+        </drools:metaData>
+      </bpmn2:extensionElements>
+      <bpmn2:conditionExpression xsi:type="bpmn2:tFormalExpression" language="http://www.java.com/java"><![CDATA[return seguimientoFisio != null && Boolean.TRUE.equals(seguimientoFisio.getRequiereSeguimientoMedico());]]></bpmn2:conditionExpression>
+    </bpmn2:sequenceFlow>
+    <bpmn2:sequenceFlow id="FlujoSegMedicoNo" name="NO" sourceRef="GwSeguimientoMedico" targetRef="GwJoinC">
+      <bpmn2:extensionElements>
+        <drools:metaData name="elementname">
+          <drools:metaValue><![CDATA[NO]]></drools:metaValue>
+        </drools:metaData>
+      </bpmn2:extensionElements>
+      <bpmn2:conditionExpression xsi:type="bpmn2:tFormalExpression" language="http://www.java.com/java"><![CDATA[return seguimientoFisio == null || !Boolean.TRUE.equals(seguimientoFisio.getRequiereSeguimientoMedico());]]></bpmn2:conditionExpression>
+    </bpmn2:sequenceFlow>
+    <bpmn2:sequenceFlow id="FlujoSegMedicoGw" sourceRef="TareaSeguimientoMedico" targetRef="GwNecesitaContinuar"/>
+    <bpmn2:sequenceFlow id="FlujoContinuarNo" name="NO" sourceRef="GwNecesitaContinuar" targetRef="Fin2">
+      <bpmn2:extensionElements>
+        <drools:metaData name="elementname">
+          <drools:metaValue><![CDATA[NO]]></drools:metaValue>
+        </drools:metaData>
+      </bpmn2:extensionElements>
+      <bpmn2:conditionExpression xsi:type="bpmn2:tFormalExpression" language="http://www.java.com/java"><![CDATA[return seguimientoMedico == null || !Boolean.TRUE.equals(seguimientoMedico.getNecesitaContinuar());]]></bpmn2:conditionExpression>
+    </bpmn2:sequenceFlow>
+    <bpmn2:sequenceFlow id="FlujoContinuarSi" name="SI" sourceRef="GwNecesitaContinuar" targetRef="GwJoinC">
+      <bpmn2:extensionElements>
+        <drools:metaData name="elementname">
+          <drools:metaValue><![CDATA[SI]]></drools:metaValue>
+        </drools:metaData>
+      </bpmn2:extensionElements>
+      <bpmn2:conditionExpression xsi:type="bpmn2:tFormalExpression" language="http://www.java.com/java"><![CDATA[return seguimientoMedico != null && Boolean.TRUE.equals(seguimientoMedico.getNecesitaContinuar());]]></bpmn2:conditionExpression>
+    </bpmn2:sequenceFlow>
+    <bpmn2:sequenceFlow id="FlujoJoinCGw" sourceRef="GwJoinC" targetRef="GwCambiaPrescripcion"/>
+    <bpmn2:sequenceFlow id="FlujoCambiaSi" name="SI" sourceRef="GwCambiaPrescripcion" targetRef="GwJoinA">
+      <bpmn2:extensionElements>
+        <drools:metaData name="elementname">
+          <drools:metaValue><![CDATA[SI]]></drools:metaValue>
+        </drools:metaData>
+      </bpmn2:extensionElements>
+      <bpmn2:conditionExpression xsi:type="bpmn2:tFormalExpression" language="http://www.java.com/java"><![CDATA[return Boolean.TRUE.equals(cambiaPrescripcion);]]></bpmn2:conditionExpression>
+    </bpmn2:sequenceFlow>
+    <bpmn2:sequenceFlow id="FlujoCambiaNo" name="NO" sourceRef="GwCambiaPrescripcion" targetRef="GwJoinB">
+      <bpmn2:extensionElements>
+        <drools:metaData name="elementname">
+          <drools:metaValue><![CDATA[NO]]></drools:metaValue>
+        </drools:metaData>
+      </bpmn2:extensionElements>
+      <bpmn2:conditionExpression xsi:type="bpmn2:tFormalExpression" language="http://www.java.com/java"><![CDATA[return !Boolean.TRUE.equals(cambiaPrescripcion);]]></bpmn2:conditionExpression>
+    </bpmn2:sequenceFlow>
+    <!-- Mejora 9: recordatorio de cita. Mientras la evaluación física está pendiente (el paciente aún no
+         ha confirmado o no ha acudido), cada plazoRecordatorioCita se lanza el mensaje RecordatorioCita;
+         app-web reenvía la invitación solo si la última sigue sin respuesta. -->
+    <bpmn2:boundaryEvent id="RecordatorioCitaTemporizador" name="Recordatorio de cita" attachedToRef="TareaEvaluacionFisica" cancelActivity="false">
+      <bpmn2:extensionElements>
+        <drools:metaData name="elementname">
+          <drools:metaValue><![CDATA[Recordatorio de cita]]></drools:metaValue>
+        </drools:metaData>
+        <drools:metaData name="cancelActivity">
+          <drools:metaValue><![CDATA[false]]></drools:metaValue>
+        </drools:metaData>
+      </bpmn2:extensionElements>
+      <bpmn2:outgoing>FlujoRecordatorioLanzar</bpmn2:outgoing>
+      <bpmn2:timerEventDefinition id="_RecordatorioCitaTemporizadorDefinicion">
+        <bpmn2:timeCycle xsi:type="bpmn2:tFormalExpression" id="_RecordatorioCitaTemporizadorCiclo"><![CDATA[#{plazoRecordatorioCita}]]></bpmn2:timeCycle>
+      </bpmn2:timerEventDefinition>
+    </bpmn2:boundaryEvent>
+    <bpmn2:intermediateThrowEvent id="LanzarRecordatorioCita" name="Recordar la cita">
+      <bpmn2:extensionElements>
+        <drools:metaData name="elementname">
+          <drools:metaValue><![CDATA[Recordar la cita]]></drools:metaValue>
+        </drools:metaData>
+      </bpmn2:extensionElements>
+      <bpmn2:incoming>FlujoRecordatorioLanzar</bpmn2:incoming>
+      <bpmn2:outgoing>FlujoRecordatorioFin</bpmn2:outgoing>
+      <bpmn2:messageEventDefinition id="_LanzarRecordatorioCitaMensaje" drools:msgref="RecordatorioCita" messageRef="RecordatorioCita"/>
+    </bpmn2:intermediateThrowEvent>
+    <bpmn2:endEvent id="FinRecordatorioCita" name="Recordatorio lanzado">
+      <bpmn2:extensionElements>
+        <drools:metaData name="elementname">
+          <drools:metaValue><![CDATA[Recordatorio lanzado]]></drools:metaValue>
+        </drools:metaData>
+      </bpmn2:extensionElements>
+      <bpmn2:incoming>FlujoRecordatorioFin</bpmn2:incoming>
+    </bpmn2:endEvent>
+    <bpmn2:sequenceFlow id="FlujoRecordatorioLanzar" sourceRef="RecordatorioCitaTemporizador" targetRef="LanzarRecordatorioCita"/>
+    <bpmn2:sequenceFlow id="FlujoRecordatorioFin" sourceRef="LanzarRecordatorioCita" targetRef="FinRecordatorioCita"/>
+    <!-- Mejora 9: tareas vencidas. Si una tarea profesional sigue pendiente pasado plazoTareaVencida, se
+         lanza el mensaje TareaVencida (sin interrumpir la tarea); app-web avisa al administrador. -->
+    <bpmn2:boundaryEvent id="VencimientoEvaluacionMedica" name="Tarea vencida" attachedToRef="TareaEvaluacionMedica" cancelActivity="false">
+      <bpmn2:extensionElements>
+        <drools:metaData name="elementname">
+          <drools:metaValue><![CDATA[Tarea vencida]]></drools:metaValue>
+        </drools:metaData>
+        <drools:metaData name="cancelActivity">
+          <drools:metaValue><![CDATA[false]]></drools:metaValue>
+        </drools:metaData>
+      </bpmn2:extensionElements>
+      <bpmn2:outgoing>FlujoVencimientoEvaluacionMedica</bpmn2:outgoing>
+      <bpmn2:timerEventDefinition id="_VencimientoEvaluacionMedicaDefinicion">
+        <bpmn2:timeDuration xsi:type="bpmn2:tFormalExpression" id="_VencimientoEvaluacionMedicaPlazo"><![CDATA[#{plazoTareaVencida}]]></bpmn2:timeDuration>
+      </bpmn2:timerEventDefinition>
+    </bpmn2:boundaryEvent>
+    <bpmn2:sequenceFlow id="FlujoVencimientoEvaluacionMedica" sourceRef="VencimientoEvaluacionMedica" targetRef="GwTareaVencida"/>
+    <bpmn2:boundaryEvent id="VencimientoEvaluacionFisica" name="Tarea vencida" attachedToRef="TareaEvaluacionFisica" cancelActivity="false">
+      <bpmn2:extensionElements>
+        <drools:metaData name="elementname">
+          <drools:metaValue><![CDATA[Tarea vencida]]></drools:metaValue>
+        </drools:metaData>
+        <drools:metaData name="cancelActivity">
+          <drools:metaValue><![CDATA[false]]></drools:metaValue>
+        </drools:metaData>
+      </bpmn2:extensionElements>
+      <bpmn2:outgoing>FlujoVencimientoEvaluacionFisica</bpmn2:outgoing>
+      <bpmn2:timerEventDefinition id="_VencimientoEvaluacionFisicaDefinicion">
+        <bpmn2:timeDuration xsi:type="bpmn2:tFormalExpression" id="_VencimientoEvaluacionFisicaPlazo"><![CDATA[#{plazoTareaVencida}]]></bpmn2:timeDuration>
+      </bpmn2:timerEventDefinition>
+    </bpmn2:boundaryEvent>
+    <bpmn2:sequenceFlow id="FlujoVencimientoEvaluacionFisica" sourceRef="VencimientoEvaluacionFisica" targetRef="GwTareaVencida"/>
+    <bpmn2:boundaryEvent id="VencimientoPrescripcionFisica" name="Tarea vencida" attachedToRef="TareaPrescripcionFisica" cancelActivity="false">
+      <bpmn2:extensionElements>
+        <drools:metaData name="elementname">
+          <drools:metaValue><![CDATA[Tarea vencida]]></drools:metaValue>
+        </drools:metaData>
+        <drools:metaData name="cancelActivity">
+          <drools:metaValue><![CDATA[false]]></drools:metaValue>
+        </drools:metaData>
+      </bpmn2:extensionElements>
+      <bpmn2:outgoing>FlujoVencimientoPrescripcionFisica</bpmn2:outgoing>
+      <bpmn2:timerEventDefinition id="_VencimientoPrescripcionFisicaDefinicion">
+        <bpmn2:timeDuration xsi:type="bpmn2:tFormalExpression" id="_VencimientoPrescripcionFisicaPlazo"><![CDATA[#{plazoTareaVencida}]]></bpmn2:timeDuration>
+      </bpmn2:timerEventDefinition>
+    </bpmn2:boundaryEvent>
+    <bpmn2:sequenceFlow id="FlujoVencimientoPrescripcionFisica" sourceRef="VencimientoPrescripcionFisica" targetRef="GwTareaVencida"/>
+    <bpmn2:boundaryEvent id="VencimientoDisenoEntrenamiento" name="Tarea vencida" attachedToRef="TareaDisenoEntrenamiento" cancelActivity="false">
+      <bpmn2:extensionElements>
+        <drools:metaData name="elementname">
+          <drools:metaValue><![CDATA[Tarea vencida]]></drools:metaValue>
+        </drools:metaData>
+        <drools:metaData name="cancelActivity">
+          <drools:metaValue><![CDATA[false]]></drools:metaValue>
+        </drools:metaData>
+      </bpmn2:extensionElements>
+      <bpmn2:outgoing>FlujoVencimientoDisenoEntrenamiento</bpmn2:outgoing>
+      <bpmn2:timerEventDefinition id="_VencimientoDisenoEntrenamientoDefinicion">
+        <bpmn2:timeDuration xsi:type="bpmn2:tFormalExpression" id="_VencimientoDisenoEntrenamientoPlazo"><![CDATA[#{plazoTareaVencida}]]></bpmn2:timeDuration>
+      </bpmn2:timerEventDefinition>
+    </bpmn2:boundaryEvent>
+    <bpmn2:sequenceFlow id="FlujoVencimientoDisenoEntrenamiento" sourceRef="VencimientoDisenoEntrenamiento" targetRef="GwTareaVencida"/>
+    <bpmn2:boundaryEvent id="VencimientoSubirEntrenamiento" name="Tarea vencida" attachedToRef="TareaSubirEntrenamiento" cancelActivity="false">
+      <bpmn2:extensionElements>
+        <drools:metaData name="elementname">
+          <drools:metaValue><![CDATA[Tarea vencida]]></drools:metaValue>
+        </drools:metaData>
+        <drools:metaData name="cancelActivity">
+          <drools:metaValue><![CDATA[false]]></drools:metaValue>
+        </drools:metaData>
+      </bpmn2:extensionElements>
+      <bpmn2:outgoing>FlujoVencimientoSubirEntrenamiento</bpmn2:outgoing>
+      <bpmn2:timerEventDefinition id="_VencimientoSubirEntrenamientoDefinicion">
+        <bpmn2:timeDuration xsi:type="bpmn2:tFormalExpression" id="_VencimientoSubirEntrenamientoPlazo"><![CDATA[#{plazoTareaVencida}]]></bpmn2:timeDuration>
+      </bpmn2:timerEventDefinition>
+    </bpmn2:boundaryEvent>
+    <bpmn2:sequenceFlow id="FlujoVencimientoSubirEntrenamiento" sourceRef="VencimientoSubirEntrenamiento" targetRef="GwTareaVencida"/>
+    <bpmn2:exclusiveGateway id="GwTareaVencida" gatewayDirection="Converging">
+      <bpmn2:incoming>FlujoVencimientoEvaluacionMedica</bpmn2:incoming>
+      <bpmn2:incoming>FlujoVencimientoEvaluacionFisica</bpmn2:incoming>
+      <bpmn2:incoming>FlujoVencimientoPrescripcionFisica</bpmn2:incoming>
+      <bpmn2:incoming>FlujoVencimientoDisenoEntrenamiento</bpmn2:incoming>
+      <bpmn2:incoming>FlujoVencimientoSubirEntrenamiento</bpmn2:incoming>
+      <bpmn2:outgoing>FlujoTareaVencidaLanzar</bpmn2:outgoing>
+    </bpmn2:exclusiveGateway>
+    <bpmn2:intermediateThrowEvent id="LanzarTareaVencida" name="Avisar de la tarea vencida">
+      <bpmn2:extensionElements>
+        <drools:metaData name="elementname">
+          <drools:metaValue><![CDATA[Avisar de la tarea vencida]]></drools:metaValue>
+        </drools:metaData>
+      </bpmn2:extensionElements>
+      <bpmn2:incoming>FlujoTareaVencidaLanzar</bpmn2:incoming>
+      <bpmn2:outgoing>FlujoTareaVencidaFin</bpmn2:outgoing>
+      <bpmn2:messageEventDefinition id="_LanzarTareaVencidaMensaje" drools:msgref="TareaVencida" messageRef="TareaVencida"/>
+    </bpmn2:intermediateThrowEvent>
+    <bpmn2:endEvent id="FinTareaVencida" name="Aviso lanzado">
+      <bpmn2:extensionElements>
+        <drools:metaData name="elementname">
+          <drools:metaValue><![CDATA[Aviso lanzado]]></drools:metaValue>
+        </drools:metaData>
+      </bpmn2:extensionElements>
+      <bpmn2:incoming>FlujoTareaVencidaFin</bpmn2:incoming>
+    </bpmn2:endEvent>
+    <bpmn2:sequenceFlow id="FlujoTareaVencidaLanzar" sourceRef="GwTareaVencida" targetRef="LanzarTareaVencida"/>
+    <bpmn2:sequenceFlow id="FlujoTareaVencidaFin" sourceRef="LanzarTareaVencida" targetRef="FinTareaVencida"/>
+    <!-- Mejora 13.4: subproceso de evento NO interrumpible. app-web envía la señal SolicitudNuevaCita a la
+         instancia cuando el paciente pide otra fecha; el flujo principal sigue esperando en la evaluación física. -->
+    <bpmn2:subProcess id="SubprocesoReprogramacion" name="Reprogramación de cita" triggeredByEvent="true">
+      <bpmn2:extensionElements>
+        <drools:metaData name="elementname">
+          <drools:metaValue><![CDATA[Reprogramación de cita]]></drools:metaValue>
+        </drools:metaData>
+      </bpmn2:extensionElements>
+      <bpmn2:startEvent id="InicioReprogramacion" name="Solicitud de nueva cita" isInterrupting="false">
+        <bpmn2:extensionElements>
+          <drools:metaData name="elementname">
+            <drools:metaValue><![CDATA[Solicitud de nueva cita]]></drools:metaValue>
+          </drools:metaData>
+        </bpmn2:extensionElements>
+        <bpmn2:outgoing>FlujoReprogramacionTarea</bpmn2:outgoing>
+        <bpmn2:signalEventDefinition id="_InicioReprogramacionSignal" signalRef="SolicitudNuevaCita"/>
+      </bpmn2:startEvent>
+      <bpmn2:userTask id="TareaReprogramarCita" name="Reprogramar cita">
+        <bpmn2:extensionElements>
+          <drools:metaData name="elementname">
+            <drools:metaValue><![CDATA[Reprogramar cita]]></drools:metaValue>
+          </drools:metaData>
+        </bpmn2:extensionElements>
+        <bpmn2:incoming>FlujoReprogramacionTarea</bpmn2:incoming>
+        <bpmn2:outgoing>FlujoReprogramacionGw</bpmn2:outgoing>
+        <bpmn2:ioSpecification>
+          <bpmn2:dataInput id="TareaReprogramarCita_TaskNameInputX" drools:dtype="String" itemSubjectRef="__TareaReprogramarCita_TaskNameInputXItem" name="TaskName"/>
+          <bpmn2:dataInput id="TareaReprogramarCita_SkippableInputX" drools:dtype="Object" itemSubjectRef="__TareaReprogramarCita_SkippableInputXItem" name="Skippable"/>
+          <bpmn2:dataOutput id="TareaReprogramarCita_reprogramacionCitaOutputX" drools:dtype="es.prescripcionejercicio.ReprogramacionCita" itemSubjectRef="__TareaReprogramarCita_reprogramacionCitaOutputXItem" name="reprogramacionCita"/>
+          <bpmn2:inputSet>
+            <bpmn2:dataInputRefs>TareaReprogramarCita_TaskNameInputX</bpmn2:dataInputRefs>
+            <bpmn2:dataInputRefs>TareaReprogramarCita_SkippableInputX</bpmn2:dataInputRefs>
+          </bpmn2:inputSet>
+          <bpmn2:outputSet>
+            <bpmn2:dataOutputRefs>TareaReprogramarCita_reprogramacionCitaOutputX</bpmn2:dataOutputRefs>
+          </bpmn2:outputSet>
+        </bpmn2:ioSpecification>
+        <bpmn2:dataInputAssociation>
+          <bpmn2:targetRef>TareaReprogramarCita_TaskNameInputX</bpmn2:targetRef>
+          <bpmn2:assignment>
+            <bpmn2:from xsi:type="bpmn2:tFormalExpression"><![CDATA[ReprogramarCita]]></bpmn2:from>
+            <bpmn2:to xsi:type="bpmn2:tFormalExpression"><![CDATA[TareaReprogramarCita_TaskNameInputX]]></bpmn2:to>
+          </bpmn2:assignment>
+        </bpmn2:dataInputAssociation>
+        <bpmn2:dataInputAssociation>
+          <bpmn2:targetRef>TareaReprogramarCita_SkippableInputX</bpmn2:targetRef>
+          <bpmn2:assignment>
+            <bpmn2:from xsi:type="bpmn2:tFormalExpression"><![CDATA[false]]></bpmn2:from>
+            <bpmn2:to xsi:type="bpmn2:tFormalExpression"><![CDATA[TareaReprogramarCita_SkippableInputX]]></bpmn2:to>
+          </bpmn2:assignment>
+        </bpmn2:dataInputAssociation>
+        <bpmn2:dataOutputAssociation>
+          <bpmn2:sourceRef>TareaReprogramarCita_reprogramacionCitaOutputX</bpmn2:sourceRef>
+          <bpmn2:targetRef>reprogramacionCita</bpmn2:targetRef>
+        </bpmn2:dataOutputAssociation>
+        <bpmn2:potentialOwner id="_TareaReprogramarCita_PotentialOwner1">
+          <bpmn2:resourceAssignmentExpression id="_TareaReprogramarCita_PotentialOwner1Expr">
+            <bpmn2:formalExpression>fisio1</bpmn2:formalExpression>
+          </bpmn2:resourceAssignmentExpression>
+        </bpmn2:potentialOwner>
+        <bpmn2:potentialOwner id="_TareaReprogramarCita_PotentialOwner2">
+          <bpmn2:resourceAssignmentExpression id="_TareaReprogramarCita_PotentialOwner2Expr">
+            <bpmn2:formalExpression>admin</bpmn2:formalExpression>
+          </bpmn2:resourceAssignmentExpression>
+        </bpmn2:potentialOwner>
+      </bpmn2:userTask>
+      <!-- Mejora 10: tras una cancelación o una ausencia, fisio1 puede cerrar el caso en lugar de proponer otra
+           fecha; el fin «terminate» con alcance de proceso termina también el flujo principal. -->
+      <bpmn2:exclusiveGateway id="GwCerrarCaso" name="¿Cerrar el caso?" gatewayDirection="Diverging" default="FlujoCerrarNo">
+        <bpmn2:extensionElements>
+          <drools:metaData name="elementname">
+            <drools:metaValue><![CDATA[¿Cerrar el caso?]]></drools:metaValue>
+          </drools:metaData>
+        </bpmn2:extensionElements>
+        <bpmn2:incoming>FlujoReprogramacionGw</bpmn2:incoming>
+        <bpmn2:outgoing>FlujoCerrarNo</bpmn2:outgoing>
+        <bpmn2:outgoing>FlujoCerrarSi</bpmn2:outgoing>
+      </bpmn2:exclusiveGateway>
+      <bpmn2:endEvent id="FinReprogramacion" name="Cita reprogramada">
+        <bpmn2:extensionElements>
+          <drools:metaData name="elementname">
+            <drools:metaValue><![CDATA[Cita reprogramada]]></drools:metaValue>
+          </drools:metaData>
+        </bpmn2:extensionElements>
+        <bpmn2:incoming>FlujoCerrarNo</bpmn2:incoming>
+      </bpmn2:endEvent>
+      <bpmn2:endEvent id="FinCasoCerrado" name="Caso cerrado">
+        <bpmn2:extensionElements>
+          <drools:metaData name="elementname">
+            <drools:metaValue><![CDATA[Caso cerrado]]></drools:metaValue>
+          </drools:metaData>
+        </bpmn2:extensionElements>
+        <bpmn2:incoming>FlujoCerrarSi</bpmn2:incoming>
+        <bpmn2:terminateEventDefinition id="_FinCasoCerradoTerminate" scope="process"/>
+      </bpmn2:endEvent>
+      <bpmn2:sequenceFlow id="FlujoReprogramacionTarea" sourceRef="InicioReprogramacion" targetRef="TareaReprogramarCita"/>
+      <bpmn2:sequenceFlow id="FlujoReprogramacionGw" sourceRef="TareaReprogramarCita" targetRef="GwCerrarCaso"/>
+      <bpmn2:sequenceFlow id="FlujoCerrarNo" name="NO" sourceRef="GwCerrarCaso" targetRef="FinReprogramacion">
+        <bpmn2:extensionElements>
+          <drools:metaData name="elementname">
+            <drools:metaValue><![CDATA[NO]]></drools:metaValue>
+          </drools:metaData>
+        </bpmn2:extensionElements>
+        <bpmn2:conditionExpression xsi:type="bpmn2:tFormalExpression" language="http://www.java.com/java"><![CDATA[return reprogramacionCita == null || !Boolean.TRUE.equals(reprogramacionCita.getCerrarCaso());]]></bpmn2:conditionExpression>
+      </bpmn2:sequenceFlow>
+      <bpmn2:sequenceFlow id="FlujoCerrarSi" name="SI" sourceRef="GwCerrarCaso" targetRef="FinCasoCerrado">
+        <bpmn2:extensionElements>
+          <drools:metaData name="elementname">
+            <drools:metaValue><![CDATA[SI]]></drools:metaValue>
+          </drools:metaData>
+        </bpmn2:extensionElements>
+        <bpmn2:conditionExpression xsi:type="bpmn2:tFormalExpression" language="http://www.java.com/java"><![CDATA[return reprogramacionCita != null && Boolean.TRUE.equals(reprogramacionCita.getCerrarCaso());]]></bpmn2:conditionExpression>
+      </bpmn2:sequenceFlow>
+      <bpmn2:boundaryEvent id="VencimientoReprogramarCita" name="Tarea vencida" attachedToRef="TareaReprogramarCita" cancelActivity="false">
+        <bpmn2:extensionElements>
+          <drools:metaData name="elementname">
+            <drools:metaValue><![CDATA[Tarea vencida]]></drools:metaValue>
+          </drools:metaData>
+          <drools:metaData name="cancelActivity">
+            <drools:metaValue><![CDATA[false]]></drools:metaValue>
+          </drools:metaData>
+        </bpmn2:extensionElements>
+        <bpmn2:outgoing>FlujoVencimientoReprogramarCita</bpmn2:outgoing>
+        <bpmn2:timerEventDefinition id="_VencimientoReprogramarCitaDefinicion">
+          <bpmn2:timeDuration xsi:type="bpmn2:tFormalExpression" id="_VencimientoReprogramarCitaPlazo"><![CDATA[#{plazoTareaVencida}]]></bpmn2:timeDuration>
+        </bpmn2:timerEventDefinition>
+      </bpmn2:boundaryEvent>
+      <bpmn2:intermediateThrowEvent id="LanzarReprogramacionVencida" name="Avisar de la tarea vencida">
+        <bpmn2:extensionElements>
+          <drools:metaData name="elementname">
+            <drools:metaValue><![CDATA[Avisar de la tarea vencida]]></drools:metaValue>
+          </drools:metaData>
+        </bpmn2:extensionElements>
+        <bpmn2:incoming>FlujoVencimientoReprogramarCita</bpmn2:incoming>
+        <bpmn2:outgoing>FlujoReprogramacionVencidaFin</bpmn2:outgoing>
+        <bpmn2:messageEventDefinition id="_LanzarReprogramacionVencidaMensaje" drools:msgref="TareaVencida" messageRef="TareaVencida"/>
+      </bpmn2:intermediateThrowEvent>
+      <bpmn2:endEvent id="FinReprogramacionVencida" name="Aviso lanzado">
+        <bpmn2:extensionElements>
+          <drools:metaData name="elementname">
+            <drools:metaValue><![CDATA[Aviso lanzado]]></drools:metaValue>
+          </drools:metaData>
+        </bpmn2:extensionElements>
+        <bpmn2:incoming>FlujoReprogramacionVencidaFin</bpmn2:incoming>
+      </bpmn2:endEvent>
+      <bpmn2:sequenceFlow id="FlujoVencimientoReprogramarCita" sourceRef="VencimientoReprogramarCita" targetRef="LanzarReprogramacionVencida"/>
+      <bpmn2:sequenceFlow id="FlujoReprogramacionVencidaFin" sourceRef="LanzarReprogramacionVencida" targetRef="FinReprogramacionVencida"/>
+    </bpmn2:subProcess>
+  </bpmn2:process>
+  <bpmndi:BPMNDiagram id="_PrescripcionEjercicioDiagram">
+    <bpmndi:BPMNPlane id="_PrescripcionEjercicioPlane" bpmnElement="exercise-prescription.PrescripcionEjercicio">
+      <bpmndi:BPMNShape id="shape_Inicio" bpmnElement="Inicio">
+        <dc:Bounds height="56" width="56" x="52" y="52"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_ConfigurarPlazos" bpmnElement="ConfigurarPlazos">
+        <dc:Bounds height="60" width="110" x="125" y="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_TareaEvaluacionMedica" bpmnElement="TareaEvaluacionMedica">
+        <dc:Bounds height="80" width="150" x="255" y="40"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_GwNecesitaRevisionFisio" bpmnElement="GwNecesitaRevisionFisio">
+        <dc:Bounds height="56" width="56" x="302" y="192"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_Fin1" bpmnElement="Fin1">
+        <dc:Bounds height="56" width="56" x="672" y="192"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_TareaEvaluacionFisica" bpmnElement="TareaEvaluacionFisica">
+        <dc:Bounds height="80" width="150" x="255" y="320"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_TareaPrescripcionFisica" bpmnElement="TareaPrescripcionFisica">
+        <dc:Bounds height="80" width="150" x="565" y="320"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_TareaDisenoEntrenamiento" bpmnElement="TareaDisenoEntrenamiento">
+        <dc:Bounds height="80" width="150" x="885" y="320"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_TareaSubirEntrenamiento" bpmnElement="TareaSubirEntrenamiento">
+        <dc:Bounds height="80" width="150" x="1205" y="320"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_GwJoinA" bpmnElement="GwJoinA">
+        <dc:Bounds height="56" width="56" x="302" y="452"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_Fin2" bpmnElement="Fin2">
+        <dc:Bounds height="56" width="56" x="272" y="572"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_GwNecesitaContinuar" bpmnElement="GwNecesitaContinuar">
+        <dc:Bounds height="56" width="56" x="492" y="572"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_TareaSeguimientoMedico" bpmnElement="TareaSeguimientoMedico">
+        <dc:Bounds height="80" width="150" x="705" y="560"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_GwSeguimientoMedico" bpmnElement="GwSeguimientoMedico">
+        <dc:Bounds height="56" width="56" x="972" y="572"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_TareaSeguimientoFisio" bpmnElement="TareaSeguimientoFisio">
+        <dc:Bounds height="80" width="150" x="1205" y="560"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_GwJoinB" bpmnElement="GwJoinB">
+        <dc:Bounds height="56" width="56" x="1452" y="572"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_GwCambiaPrescripcion" bpmnElement="GwCambiaPrescripcion">
+        <dc:Bounds height="56" width="56" x="492" y="732"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_GwJoinC" bpmnElement="GwJoinC">
+        <dc:Bounds height="56" width="56" x="752" y="732"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="edge_FlujoInicio" bpmnElement="FlujoInicio">
+        <di:waypoint x="108" y="80"/>
+        <di:waypoint x="125" y="80"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_FlujoPlazosEvalMedica" bpmnElement="FlujoPlazosEvalMedica">
+        <di:waypoint x="235" y="80"/>
+        <di:waypoint x="255" y="80"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_FlujoEvalMedicaGw" bpmnElement="FlujoEvalMedicaGw">
+        <di:waypoint x="330" y="120"/>
+        <di:waypoint x="330" y="192"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_FlujoRevisionNo" bpmnElement="FlujoRevisionNo">
+        <di:waypoint x="358" y="220"/>
+        <di:waypoint x="672" y="220"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_FlujoRevisionSi" bpmnElement="FlujoRevisionSi">
+        <di:waypoint x="330" y="248"/>
+        <di:waypoint x="330" y="320"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_FlujoEvalFisicaJoinA" bpmnElement="FlujoEvalFisicaJoinA">
+        <di:waypoint x="330" y="400"/>
+        <di:waypoint x="330" y="452"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_FlujoJoinAPrescripcion" bpmnElement="FlujoJoinAPrescripcion">
+        <di:waypoint x="358" y="480"/>
+        <di:waypoint x="640" y="480"/>
+        <di:waypoint x="640" y="400"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_FlujoPrescripcionDiseno" bpmnElement="FlujoPrescripcionDiseno">
+        <di:waypoint x="715" y="360"/>
+        <di:waypoint x="885" y="360"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_FlujoDisenoSubir" bpmnElement="FlujoDisenoSubir">
+        <di:waypoint x="1035" y="360"/>
+        <di:waypoint x="1205" y="360"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_FlujoSubirJoinB" bpmnElement="FlujoSubirJoinB">
+        <di:waypoint x="1355" y="360"/>
+        <di:waypoint x="1480" y="360"/>
+        <di:waypoint x="1480" y="572"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_FlujoJoinBSegFisio" bpmnElement="FlujoJoinBSegFisio">
+        <di:waypoint x="1452" y="600"/>
+        <di:waypoint x="1355" y="600"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_FlujoSegFisioGw" bpmnElement="FlujoSegFisioGw">
+        <di:waypoint x="1205" y="600"/>
+        <di:waypoint x="1028" y="600"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_FlujoSegMedicoSi" bpmnElement="FlujoSegMedicoSi">
+        <di:waypoint x="972" y="600"/>
+        <di:waypoint x="855" y="600"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_FlujoSegMedicoNo" bpmnElement="FlujoSegMedicoNo">
+        <di:waypoint x="1000" y="628"/>
+        <di:waypoint x="1000" y="760"/>
+        <di:waypoint x="808" y="760"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_FlujoSegMedicoGw" bpmnElement="FlujoSegMedicoGw">
+        <di:waypoint x="705" y="600"/>
+        <di:waypoint x="548" y="600"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_FlujoContinuarNo" bpmnElement="FlujoContinuarNo">
+        <di:waypoint x="492" y="600"/>
+        <di:waypoint x="328" y="600"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_FlujoContinuarSi" bpmnElement="FlujoContinuarSi">
+        <di:waypoint x="520" y="628"/>
+        <di:waypoint x="520" y="680"/>
+        <di:waypoint x="780" y="680"/>
+        <di:waypoint x="780" y="732"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_FlujoJoinCGw" bpmnElement="FlujoJoinCGw">
+        <di:waypoint x="752" y="760"/>
+        <di:waypoint x="548" y="760"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_FlujoCambiaSi" bpmnElement="FlujoCambiaSi">
+        <di:waypoint x="492" y="760"/>
+        <di:waypoint x="120" y="760"/>
+        <di:waypoint x="120" y="480"/>
+        <di:waypoint x="302" y="480"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_FlujoCambiaNo" bpmnElement="FlujoCambiaNo">
+        <di:waypoint x="520" y="788"/>
+        <di:waypoint x="520" y="840"/>
+        <di:waypoint x="1480" y="840"/>
+        <di:waypoint x="1480" y="628"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="shape_SubprocesoReprogramacion" bpmnElement="SubprocesoReprogramacion" isExpanded="true">
+        <dc:Bounds height="240" width="720" x="140" y="900"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_InicioReprogramacion" bpmnElement="InicioReprogramacion">
+        <dc:Bounds height="56" width="56" x="190" y="952"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_TareaReprogramarCita" bpmnElement="TareaReprogramarCita">
+        <dc:Bounds height="80" width="150" x="325" y="940"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_GwCerrarCaso" bpmnElement="GwCerrarCaso">
+        <dc:Bounds height="56" width="56" x="540" y="952"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_FinReprogramacion" bpmnElement="FinReprogramacion">
+        <dc:Bounds height="56" width="56" x="680" y="952"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_FinCasoCerrado" bpmnElement="FinCasoCerrado">
+        <dc:Bounds height="56" width="56" x="680" y="1060"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="edge_FlujoReprogramacionTarea" bpmnElement="FlujoReprogramacionTarea">
+        <di:waypoint x="246" y="980"/>
+        <di:waypoint x="325" y="980"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_FlujoReprogramacionGw" bpmnElement="FlujoReprogramacionGw">
+        <di:waypoint x="475" y="980"/>
+        <di:waypoint x="540" y="980"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_FlujoCerrarNo" bpmnElement="FlujoCerrarNo">
+        <di:waypoint x="596" y="980"/>
+        <di:waypoint x="680" y="980"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_FlujoCerrarSi" bpmnElement="FlujoCerrarSi">
+        <di:waypoint x="568" y="1008"/>
+        <di:waypoint x="568" y="1088"/>
+        <di:waypoint x="680" y="1088"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="shape_RecordatorioCitaTemporizador" bpmnElement="RecordatorioCitaTemporizador">
+        <dc:Bounds height="56" width="56" x="227" y="332"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_LanzarRecordatorioCita" bpmnElement="LanzarRecordatorioCita">
+        <dc:Bounds height="56" width="56" x="130" y="332"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_FinRecordatorioCita" bpmnElement="FinRecordatorioCita">
+        <dc:Bounds height="56" width="56" x="40" y="332"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="edge_FlujoRecordatorioLanzar" bpmnElement="FlujoRecordatorioLanzar">
+        <di:waypoint x="227" y="360"/>
+        <di:waypoint x="186" y="360"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_FlujoRecordatorioFin" bpmnElement="FlujoRecordatorioFin">
+        <di:waypoint x="130" y="360"/>
+        <di:waypoint x="96" y="360"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="shape_VencimientoEvaluacionMedica" bpmnElement="VencimientoEvaluacionMedica">
+        <dc:Bounds height="56" width="56" x="367" y="12"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="edge_FlujoVencimientoEvaluacionMedica" bpmnElement="FlujoVencimientoEvaluacionMedica">
+        <di:waypoint x="423" y="40"/>
+        <di:waypoint x="1480" y="40"/>
+        <di:waypoint x="1480" y="112"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="shape_VencimientoEvaluacionFisica" bpmnElement="VencimientoEvaluacionFisica">
+        <dc:Bounds height="56" width="56" x="367" y="292"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="edge_FlujoVencimientoEvaluacionFisica" bpmnElement="FlujoVencimientoEvaluacionFisica">
+        <di:waypoint x="395" y="292"/>
+        <di:waypoint x="395" y="270"/>
+        <di:waypoint x="1480" y="270"/>
+        <di:waypoint x="1480" y="168"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="shape_VencimientoPrescripcionFisica" bpmnElement="VencimientoPrescripcionFisica">
+        <dc:Bounds height="56" width="56" x="677" y="292"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="edge_FlujoVencimientoPrescripcionFisica" bpmnElement="FlujoVencimientoPrescripcionFisica">
+        <di:waypoint x="705" y="292"/>
+        <di:waypoint x="705" y="270"/>
+        <di:waypoint x="1480" y="270"/>
+        <di:waypoint x="1480" y="168"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="shape_VencimientoDisenoEntrenamiento" bpmnElement="VencimientoDisenoEntrenamiento">
+        <dc:Bounds height="56" width="56" x="997" y="292"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="edge_FlujoVencimientoDisenoEntrenamiento" bpmnElement="FlujoVencimientoDisenoEntrenamiento">
+        <di:waypoint x="1025" y="292"/>
+        <di:waypoint x="1025" y="270"/>
+        <di:waypoint x="1480" y="270"/>
+        <di:waypoint x="1480" y="168"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="shape_VencimientoSubirEntrenamiento" bpmnElement="VencimientoSubirEntrenamiento">
+        <dc:Bounds height="56" width="56" x="1317" y="292"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="edge_FlujoVencimientoSubirEntrenamiento" bpmnElement="FlujoVencimientoSubirEntrenamiento">
+        <di:waypoint x="1345" y="292"/>
+        <di:waypoint x="1345" y="270"/>
+        <di:waypoint x="1480" y="270"/>
+        <di:waypoint x="1480" y="168"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="shape_GwTareaVencida" bpmnElement="GwTareaVencida">
+        <dc:Bounds height="56" width="56" x="1452" y="112"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_LanzarTareaVencida" bpmnElement="LanzarTareaVencida">
+        <dc:Bounds height="56" width="56" x="1560" y="112"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_FinTareaVencida" bpmnElement="FinTareaVencida">
+        <dc:Bounds height="56" width="56" x="1660" y="112"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="edge_FlujoTareaVencidaLanzar" bpmnElement="FlujoTareaVencidaLanzar">
+        <di:waypoint x="1508" y="140"/>
+        <di:waypoint x="1560" y="140"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_FlujoTareaVencidaFin" bpmnElement="FlujoTareaVencidaFin">
+        <di:waypoint x="1616" y="140"/>
+        <di:waypoint x="1660" y="140"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="shape_VencimientoReprogramarCita" bpmnElement="VencimientoReprogramarCita">
+        <dc:Bounds height="56" width="56" x="372" y="992"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_LanzarReprogramacionVencida" bpmnElement="LanzarReprogramacionVencida">
+        <dc:Bounds height="56" width="56" x="372" y="1068"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_FinReprogramacionVencida" bpmnElement="FinReprogramacionVencida">
+        <dc:Bounds height="56" width="56" x="480" y="1068"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="edge_FlujoVencimientoReprogramarCita" bpmnElement="FlujoVencimientoReprogramarCita">
+        <di:waypoint x="400" y="1048"/>
+        <di:waypoint x="400" y="1068"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_FlujoReprogramacionVencidaFin" bpmnElement="FlujoReprogramacionVencidaFin">
+        <di:waypoint x="428" y="1096"/>
+        <di:waypoint x="480" y="1096"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn2:definitions>

@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Protección de datos')}"></head>
+<body>
+<main class="contenedor">
+    <header th:replace="~{fragments :: cabecera('Protección de datos', 'Derechos de los pacientes (RGPD)')}"></header>
+    <div th:replace="~{fragments :: mensajes}"></div>
+
+    <section class="tarjeta bloque-info">
+        <p class="vacio">Busca a un paciente por su email para ver qué datos de contacto guarda la aplicación,
+            descargarlos (derecho de acceso y portabilidad) o suprimirlos (derecho de supresión). La supresión borra
+            sus notificaciones, sus resúmenes publicados y las sesiones que registró, y sus enlaces dejan de funcionar. Las evaluaciones clínicas
+            se conservan en KIE Server, porque la historia clínica debe guardarse durante el plazo legal.</p>
+    </section>
+
+    <section class="tarjeta no-imprimir">
+        <form th:action="@{/admin/privacidad/consulta}" method="post">
+            <div class="campo">
+                <label for="email">Email del paciente</label>
+                <input type="email" name="email" id="email" th:value="${email}" maxlength="255" required
+                       autocomplete="off">
+            </div>
+            <div class="acciones">
+                <button type="submit" class="boton boton-primario">Buscar sus datos</button>
+            </div>
+        </form>
+    </section>
+
+    <th:block th:if="${datos != null}">
+        <section class="tarjeta">
+            <h2>Datos de <span th:text="${email}">paciente@example.com</span></h2>
+            <div class="mensaje mensaje-error" th:unless="${datos.resumenesDisponibles()}">
+                El servicio de resúmenes no responde: faltan sus resúmenes publicados.
+            </div>
+            <p class="vacio" th:if="${datos.vacio()}">La aplicación no guarda datos de contacto con ese email.</p>
+
+            <th:block th:unless="${#lists.isEmpty(datos.notificaciones())}">
+                <h2>Notificaciones (<span th:text="${#lists.size(datos.notificaciones())}">0</span>)</h2>
+                <ul class="lista-tareas">
+                    <li th:each="n : ${datos.notificaciones()}">
+                        <div>
+                            <div class="tarea-nombre">
+                                <span th:text="${n.tipo() == 'RESUMEN'} ? 'Resumen del entrenamiento' : 'Cita'">Cita</span>
+                                · proceso <span th:text="${n.processInstanceId()}">1</span>
+                            </div>
+                            <div class="tarea-detalle"
+                                 th:text="|${n.nombre()} ${n.apellidos()} · envío ${n.estadoEnvio()} · respuesta ${n.estadoRespuesta()}|">
+                                detalle</div>
+                        </div>
+                        <div class="tarea-detalle" th:text="${#temporals.format(n.fechaCreacion(), 'dd/MM/yyyy HH:mm')}">fecha</div>
+                    </li>
+                </ul>
+            </th:block>
+
+            <th:block th:if="${datos.resumenesDisponibles() and !#lists.isEmpty(datos.resumenes())}">
+                <h2>Resúmenes publicados (<span th:text="${#lists.size(datos.resumenes())}">0</span>)</h2>
+                <ul class="lista-tareas">
+                    <li th:each="r : ${datos.resumenes()}">
+                        <div>
+                            <div class="tarea-nombre" th:text="${r.nombrePlan()}">Plan</div>
+                            <div class="tarea-detalle"
+                                 th:text="|Versión ${r.version()} · proceso ${r.processInstanceId()}${r.fechaRevocacion() != null ? ' · enlace revocado' : ''}|">
+                                detalle</div>
+                        </div>
+                        <div class="tarea-detalle" th:text="${#temporals.format(r.fechaCreacion(), 'dd/MM/yyyy HH:mm')}">fecha</div>
+                    </li>
+                </ul>
+            </th:block>
+
+            <th:block th:unless="${#lists.isEmpty(datos.procesos())}">
+                <h2>Procesos</h2>
+                <ul class="lista-tareas">
+                    <li th:each="p : ${datos.procesos()}">
+                        <div class="tarea-nombre" th:text="|Proceso ${p.id()}|">Proceso</div>
+                        <span class="estado" th:text="${p.estado().texto}">Estado</span>
+                    </li>
+                </ul>
+                <p class="ayuda" th:text="${notaDatosClinicos}">Nota</p>
+            </th:block>
+
+            <th:block th:unless="${#lists.isEmpty(datos.sesiones())}">
+                <h2>Sesiones de entrenamiento registradas (<span th:text="${#lists.size(datos.sesiones())}">0</span>)</h2>
+                <p class="ayuda">Las registró el paciente desde su resumen. Van en la descarga y se borran con la
+                    supresión.</p>
+            </th:block>
+
+            <th:block th:unless="${#lists.isEmpty(datos.accesos())}">
+                <h2>Accesos a sus datos (<span th:text="${#lists.size(datos.accesos())}">0</span>)</h2>
+                <p class="ayuda">Quién ha abierto o completado tareas de sus procesos y quién ha consultado su
+                    resumen, del más reciente al más antiguo (últimos 500).</p>
+                <ul class="lista-tareas">
+                    <li th:each="a : ${datos.accesos()}">
+                        <div>
+                            <div class="tarea-nombre">
+                                <span th:text="${a.accion()}">ACCION</span> ·
+                                <span th:text="${a.usuario()}">usuario</span>
+                            </div>
+                            <div class="tarea-detalle" th:text="${a.detalle()}">detalle</div>
+                        </div>
+                        <div class="tarea-detalle" th:text="${#temporals.format(a.fecha(), 'dd/MM/yyyy HH:mm:ss')}">fecha</div>
+                    </li>
+                </ul>
+            </th:block>
+        </section>
+
+        <section class="tarjeta no-imprimir" th:unless="${datos.vacio()}">
+            <h2>Derechos</h2>
+            <form th:action="@{/admin/privacidad/exportacion}" method="post">
+                <input type="hidden" name="email" th:value="${email}">
+                <p class="ayuda">Descarga en JSON sus datos de contacto, sus resúmenes, la lista de sus procesos y los
+                    accesos a sus datos.</p>
+                <div class="acciones">
+                    <button type="submit" class="boton boton-secundario">Descargar sus datos</button>
+                </div>
+            </form>
+
+            <div class="mensaje mensaje-aviso" th:unless="${#lists.isEmpty(datos.procesosEnCurso())}"
+                 th:text="|Tiene procesos en curso (${#strings.listJoin(datos.procesosEnCurso(), ', ')}): sus datos de contacto siguen siendo necesarios y no se pueden suprimir hasta que terminen.|">
+                Procesos en curso</div>
+            <form th:action="@{/admin/privacidad/supresion}" method="post"
+                  th:if="${#lists.isEmpty(datos.procesosEnCurso())}">
+                <input type="hidden" name="email" th:value="${email}">
+                <div class="campo casilla">
+                    <input type="checkbox" name="confirmacion" id="confirmacion" value="true" required>
+                    <label for="confirmacion">Confirmo que el paciente ha pedido suprimir sus datos de contacto</label>
+                </div>
+                <div class="acciones">
+                    <button type="submit" class="boton boton-primario">Suprimir sus datos de contacto</button>
+                </div>
+            </form>
+        </section>
+    </th:block>
+
+    <nav th:replace="~{fragments :: navegacion}"></nav>
+</main>
+</body>
+</html>

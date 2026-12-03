@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Prescripción física')}"></head>
+<body>
+<main class="contenedor">
+    <header th:replace="~{fragments :: cabecera('Prescripción física', |Instancia ${tarea.processInstanceId} · Tarea ${tarea.id} · ${tarea.paciente}|)}"></header>
+    <div th:replace="~{fragments :: mensajes}"></div>
+
+    <section th:replace="~{fragments :: medicaResumen(${medica})}"></section>
+    <section th:replace="~{fragments :: fisicaLectura(${fisica})}"></section>
+
+    <section th:replace="~{fragments :: datosPrueba('prescripcionFisica')}"></section>
+
+    <form th:action="@{${accion}}" th:object="${prescripcionFisica}" method="post" id="formulario">
+        <section class="tarjeta">
+            <h2>Criterios de la prescripción</h2>
+            <div class="campo">
+                <label for="duracionSemanas">Duración (semanas)</label>
+                <input type="number" th:field="*{duracionSemanas}" min="1" max="52" required>
+            </div>
+            <div class="campo">
+                <label for="frecuenciaSemanal">Frecuencia semanal (días)</label>
+                <input type="number" th:field="*{frecuenciaSemanal}" min="1" max="7" required>
+            </div>
+            <div class="campo">
+                <label for="objetivoPrincipal">Objetivo principal</label>
+                <textarea th:field="*{objetivoPrincipal}" required></textarea>
+            </div>
+            <div class="campo">
+                <label for="tipoTrabajo">Tipo de trabajo</label>
+                <input type="text" th:field="*{tipoTrabajo}">
+            </div>
+            <div class="campo">
+                <label for="restricciones">Restricciones</label>
+                <textarea th:field="*{restricciones}"></textarea>
+            </div>
+            <div class="campo">
+                <label for="observaciones">Observaciones</label>
+                <textarea th:field="*{observaciones}"></textarea>
+            </div>
+        </section>
+
+        <section th:replace="~{fragments :: accionesFormulario('Guardar prescripción física')}"></section>
+    </form>
+</main>
+<script th:src="@{/js/datos-prueba.js}"></script>
+</body>
+</html>

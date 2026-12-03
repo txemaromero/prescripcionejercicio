@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="head(titulo)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${titulo} + ' · Prescripción de ejercicio'">Prescripción de ejercicio</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+
+<header th:fragment="cabecera(titulo, subtitulo)" class="cabecera">
+    <h1 th:text="${titulo}">Título</h1>
+    <p th:if="${subtitulo != null}" th:text="${subtitulo}">Subtítulo</p>
+    <div class="usuario no-imprimir" sec:authorize="isAuthenticated()">
+        Sesión iniciada como <strong sec:authentication="name">usuario</strong>
+    </div>
+</header>
+
+<div th:fragment="mensajes" th:remove="tag">
+    <div th:if="${mensaje}" class="mensaje mensaje-exito" th:text="${mensaje}">Mensaje</div>
+    <div th:if="${error}" class="mensaje mensaje-error" th:text="${error}">Error</div>
+</div>
+
+<nav th:fragment="navegacion" class="tarjeta no-imprimir" sec:authorize="isAuthenticated()">
+    <h2>Navegación</h2>
+    <div class="acciones">
+        <a th:if="${perfilActual != null}" th:href="@{'/' + ${perfilActual.ruta}}" class="boton boton-secundario">Volver al área</a>
+        <a th:href="@{/tasks}" class="boton boton-secundario">Ver mis tareas</a>
+        <form th:action="@{/logout}" method="post">
+            <button type="submit" class="boton boton-secundario">Cerrar sesión</button>
+        </form>
+    </div>
+</nav>
+
+<section th:fragment="datosPrueba(conjunto)" class="tarjeta bloque-datos-prueba no-imprimir">
+    <h2>Datos de prueba</h2>
+    <p class="ayuda">Rellena el formulario con datos ficticios para agilizar las pruebas.</p>
+    <button type="button" class="boton boton-secundario" th:attr="data-datos-prueba=${conjunto}">Rellenar datos de prueba</button>
+</section>
+
+<!-- Bloques de solo lectura con datos de etapas anteriores -->
+<div th:fragment="medicaCompleta(medica)" th:remove="tag">
+    <section class="tarjeta bloque-info">
+        <h2>Datos del paciente</h2>
+        <dl class="datos" th:if="${medica != null}">
+            <dt>Nombre</dt><dd th:text="${medica.nombre}"></dd>
+            <dt>Apellidos</dt><dd th:text="${medica.apellidos}"></dd>
+            <dt>Edad</dt><dd th:text="${medica.edad}"></dd>
+            <dt>Email</dt><dd th:text="${medica.email}"></dd>
+            <dt>Patologías</dt><dd th:text="${medica.patologias}"></dd>
+        </dl>
+        <p class="vacio" th:if="${medica == null}">Sin datos de la evaluación médica.</p>
+    </section>
+    <section class="tarjeta bloque-info" th:if="${medica != null}">
+        <h2>Datos clínicos</h2>
+        <dl class="datos">
+            <dt>Peso</dt><dd th:text="${medica.peso != null ? medica.peso + ' kg' : ''}"></dd>
+            <dt>Altura</dt><dd th:text="${medica.altura != null ? medica.altura + ' cm' : ''}"></dd>
+            <dt>Tensión arterial</dt><dd th:text="${medica.tensionArterial}"></dd>
+            <dt>FC en reposo</dt><dd th:text="${medica.frecuenciaCardiacaReposo != null ? medica.frecuenciaCardiacaReposo + ' bpm' : ''}"></dd>
+            <dt>Medicación actual</dt><dd th:text="${medica.medicacionActual}"></dd>
+            <dt>Nivel de actividad</dt><dd th:text="${medica.nivelActividad?.etiqueta}"></dd>
+            <dt>Riesgo cardiovascular</dt><dd th:text="${medica.riesgoCardiovascular?.etiqueta}"></dd>
+        </dl>
+    </section>
+    <section class="tarjeta bloque-info" th:if="${medica != null}">
+        <h2>Riesgo y restricciones</h2>
+        <dl class="datos">
+            <dt>Dolor actual (0-10)</dt><dd th:text="${medica.dolorActual}"></dd>
+            <dt>Zona de dolor</dt><dd th:text="${medica.zonaDolor}"></dd>
+            <dt>Contraindicaciones</dt><dd th:text="${medica.contraindicaciones}"></dd>
+            <dt>Objetivo principal</dt><dd th:text="${medica.objetivoPrincipal?.etiqueta}"></dd>
+        </dl>
+    </section>
+</div>
+
+<section th:fragment="medicaResumen(medica)" class="tarjeta bloque-info">
+    <h2>Evaluación médica</h2>
+    <dl class="datos" th:if="${medica != null}">
+        <dt>Paciente</dt><dd th:text="|${medica.nombre} ${medica.apellidos}|"></dd>
+        <dt>Edad</dt><dd th:text="${medica.edad}"></dd>
+        <dt>Patologías</dt><dd th:text="${medica.patologias}"></dd>
+        <dt>Riesgo cardiovascular</dt><dd th:text="${medica.riesgoCardiovascular?.etiqueta}"></dd>
+        <dt>Dolor actual (0-10)</dt><dd th:text="${medica.dolorActual}"></dd>
+        <dt>Contraindicaciones</dt><dd th:text="${medica.contraindicaciones}"></dd>
+        <dt>Objetivo principal</dt><dd th:text="${medica.objetivoPrincipal?.etiqueta}"></dd>
+    </dl>
+    <p class="vacio" th:if="${medica == null}">Sin datos de la evaluación médica.</p>
+</section>
+
+<section th:fragment="fisicaLectura(fisica)" class="tarjeta bloque-info">
+    <h2>Evaluación física</h2>
+    <dl class="datos" th:if="${fisica != null}">
+        <dt>Dolor (0-10)</dt><dd th:text="${fisica.dolorEscala}"></dd>
+        <dt>Limitación funcional</dt><dd th:text="${fisica.limitacionFuncional}"></dd>
+        <dt>Rango de movimiento</dt><dd th:text="${fisica.rangoMovimiento}"></dd>
+        <dt>Observaciones de postura</dt><dd th:text="${fisica.observacionesPostura}"></dd>
+        <dt>Movilidad</dt><dd th:text="${fisica.nivelMovilidad?.etiqueta}"></dd>
+        <dt>Equilibrio</dt><dd th:text="${fisica.equilibrio?.etiqueta}"></dd>
+        <dt>Fuerza general</dt><dd th:text="${fisica.fuerzaGeneral?.etiqueta}"></dd>
+        <dt>Recomendaciones</dt><dd th:text="${fisica.recomendacionesFisio}"></dd>
+        <dt>Comentario del fisioterapeuta</dt><dd th:text="${fisica.comentarioFisioterapeuta}"></dd>
+    </dl>
+    <p class="vacio" th:if="${fisica == null}">Sin datos de la evaluación física.</p>
+</section>
+
+<section th:fragment="prescripcionLectura(prescripcion)" class="tarjeta bloque-info">
+    <h2>Prescripción física</h2>
+    <dl class="datos" th:if="${prescripcion != null}">
+        <dt>Duración</dt><dd th:text="${@plural.texto(prescripcion.duracionSemanas, 'semana', 'semanas')}"></dd>
+        <dt>Frecuencia</dt><dd th:text="|${@plural.texto(prescripcion.frecuenciaSemanal, 'día', 'días')} por semana|"></dd>
+        <dt>Objetivo principal</dt><dd th:text="${prescripcion.objetivoPrincipal}"></dd>
+        <dt>Tipo de trabajo</dt><dd th:text="${prescripcion.tipoTrabajo}"></dd>
+        <dt>Restricciones</dt><dd th:text="${prescripcion.restricciones}"></dd>
+        <dt>Observaciones</dt><dd th:text="${prescripcion.observaciones}"></dd>
+    </dl>
+    <p class="vacio" th:if="${prescripcion == null}">Sin prescripción física.</p>
+</section>
+
+<section th:fragment="planLectura(titulo, plan, prescripcion, ejerciciosPlan)" class="tarjeta bloque-info">
+    <h2 th:text="${titulo}">Entrenamiento</h2>
+    <dl class="datos" th:if="${plan != null}">
+        <dt>Nombre del plan</dt><dd th:text="${plan.nombrePlan}"></dd>
+        <dt>Duración</dt><dd th:text="${prescripcion != null ? prescripcion.duracionSemanas + ' semanas' : ''}"></dd>
+        <dt>Frecuencia</dt><dd th:text="${prescripcion != null ? prescripcion.frecuenciaSemanal + ' días por semana' : ''}"></dd>
+        <dt>Indicaciones generales</dt><dd th:text="${plan.indicacionesGenerales}"></dd>
+        <dt>Ejercicios</dt>
+        <dd>
+            <ul class="lista-ejercicios">
+                <li th:each="ejercicio : ${ejerciciosPlan}" th:text="${ejercicio}">Ejercicio</li>
+            </ul>
+        </dd>
+        <dt>Observaciones del entrenador</dt><dd th:text="${plan.observacionesEntrenador}"></dd>
+    </dl>
+    <p class="vacio" th:if="${plan == null}">Sin entrenamiento diseñado.</p>
+</section>
+
+<section th:fragment="seguimientoFisioLectura(seguimiento)" class="tarjeta bloque-info">
+    <h2>Seguimiento del fisioterapeuta</h2>
+    <dl class="datos" th:if="${seguimiento != null}">
+        <dt>Dolor actual (0-10)</dt><dd th:text="${seguimiento.dolorActual}"></dd>
+        <dt>Adherencia</dt><dd th:text="${seguimiento.adherencia != null ? seguimiento.adherencia + ' %' : ''}"></dd>
+        <dt>Evolución</dt><dd th:text="${seguimiento.evolucion}"></dd>
+        <dt>Incidencias</dt><dd th:text="${seguimiento.incidencias}"></dd>
+        <dt>Observaciones</dt><dd th:text="${seguimiento.observaciones}"></dd>
+    </dl>
+    <p class="vacio" th:if="${seguimiento == null}">Sin seguimiento fisioterapéutico.</p>
+</section>
+
+<section th:fragment="accionesFormulario(textoBoton)" class="tarjeta no-imprimir">
+    <div class="acciones">
+        <button type="submit" class="boton boton-primario" th:text="${textoBoton}">Guardar</button>
+        <a th:href="@{/tasks}" class="boton boton-secundario">Volver a tareas</a>
+    </div>
+</section>
+
+</body>
+</html>

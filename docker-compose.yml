@@ -1,0 +1,353 @@
+# Infraestructura del prototipo: KIE Server + Business Central, Apache Kafka (KRaft) y PostgreSQL (con postgres-admin:
+# base de datos propia de resumen-api y copias de seguridad).
+# Las aplicaciones app-web y resumen-api se ejecutan en local con Maven (ver README) o, con el perfil
+# "apps" (mejora 13.8), también en contenedores, detrás del proxy HTTPS (Caddy):
+#   docker compose up -d                          # solo infraestructura
+#   docker compose --profile apps up -d --build   # infraestructura + app-web + resumen-api + proxy
+#   docker compose --profile apps --profile observabilidad up -d --build   # + métricas, trazas, logs y Grafana
+# Los puertos de cada servicio solo se publican en 127.0.0.1 (este equipo); desde la red solo se llega
+# al proxy (80 y 443).
+# Variables leídas de .env (copiar .env.example a .env).
+name: prescripcion-ejercicio
+
+services:
+  kie:
+    # Imagen oficial de KIE en quay.io (Docker Hub, jboss/, solo llega a 7.61; 7.73 es la última versión con
+    # imagen publicada) más el adaptador de Keycloak (kie/Dockerfile). Solo existe para amd64 (en Apple
+    # Silicon se ejecuta emulada).
+    build:
+      context: ./kie
+    image: prescripcion/kie:7.73.0.Final
+    platform: linux/amd64
+    container_name: prescripcion-kie
+    ports:
+      - "127.0.0.1:8080:8080"   # Business Central (/business-central) y KIE Server (/kie-server)
+      - "127.0.0.1:8001:8001"   # Git SSH de Business Central
+    environment:
+      # JAVA_OPTS sustituye los valores por defecto de standalone.conf, por eso se repiten memoria y opciones base.
+      # blocking.timeout amplía los 300 s por defecto que WildFly espera al despliegue de Business Central
+      # (insuficientes en equipos lentos o con la imagen emulada). bypass.auth.user lo añade kie/arranque.sh
+      # según SEGURIDAD_MODO: true en modo bd (wbadmin opera con el userId de cada usuario), false en modo oidc
+      # (cada petición lleva el token de Keycloak del usuario o de la cuenta de servicio de app-web).
+      # Mejora 9: extensión de Kafka de KIE Server, que publica los mensajes de los temporizadores del proceso
+      # (RecordatorioCita, TareaVencida) en los tópicos que consume app-web, y plazos por defecto de esos
+      # temporizadores (ISO 8601; un proceso puede traer los suyos en plazoRecordatorioCita y plazoTareaVencida).
+      # Mejora 17: extensión Prometheus de KIE Server (métricas del motor en /kie-server/services/rest/metrics).
+      JAVA_OPTS: >-
+        -Xms512m -Xmx2048m -XX:MetaspaceSize=256M -XX:MaxMetaspaceSize=1024m
+        -Djava.net.preferIPv4Stack=true -Djboss.modules.system.pkgs=org.jboss.byteman -Djava.awt.headless=true
+        -Djboss.as.management.blocking.timeout=1800
+        -Dorg.kie.kafka.server.ext.disabled=false -Dorg.kie.server.jbpm-kafka.ext.bootstrap.servers=kafka:29092
+        -Dorg.kie.server.jbpm-kafka.ext.topics.RecordatorioCita=proceso.recordatorio-cita
+        -Dorg.kie.server.jbpm-kafka.ext.topics.TareaVencida=proceso.tarea-vencida
+        -Dprescripcion.plazo-recordatorio-cita=${PLAZO_RECORDATORIO_CITA:-R2/P3D}
+        -Dprescripcion.plazo-tarea-vencida=${PLAZO_TAREA_VENCIDA:-P5D}
+        -Dorg.kie.prometheus.server.ext.disabled=false
+      SEGURIDAD_MODO: ${SEGURIDAD_MODO:-bd}
+      # Modo oidc: el adaptador habla con Keycloak por la red interna y descubre allí el emisor (la URL pública)
+      KEYCLOAK_URL_INTERNA: http://keycloak:8080/auth
+      KEYCLOAK_REALM: ${KEYCLOAK_REALM:-prescripcion}
+      KIE_CLIENT_SECRET: ${KIE_CLIENT_SECRET:-}
+    # Sin volumen en /opt/jboss/.m2: un volumen nuevo se montaría como root y el usuario jboss no podría
+    # escribir en su repositorio Maven. scripts/deploy-kjar.sh copia el kjar dentro del contenedor (se
+    # conserva entre reinicios; tras "docker compose down" hay que volver a desplegarlo).
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf -o /dev/null -u ${KIE_USER:-wbadmin}:${KIE_PASSWORD:-wbadmin} http://localhost:8080/kie-server/services/rest/server"]
+      interval: 15s
+      timeout: 10s
+      retries: 40
+      start_period: 90s
+    depends_on:
+      # Solo con el perfil keycloak: en modo oidc el healthcheck (basic de wbadmin) se valida contra Keycloak
+      keycloak:
+        condition: service_healthy
+        required: false
+
+  kafka:
+    image: apache/kafka:4.2.0
+    container_name: prescripcion-kafka
+    ports:
+      - "127.0.0.1:9092:9092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      # PLAINTEXT: listener externo para las apps locales; INTERNAL: listener para la red de Compose
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,INTERNAL://0.0.0.0:29092,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092,INTERNAL://kafka:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,INTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_NUM_PARTITIONS: 1
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 15s
+
+  postgres:
+    image: postgres:16.14
+    container_name: prescripcion-postgres
+    ports:
+      - "127.0.0.1:5432:5432"
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-prescripcion}
+      POSTGRES_USER: ${POSTGRES_USER:-prescripcion}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # ---- Mejora 19: administración de PostgreSQL ------------------------------------------------------------
+  # Al arrancar prepara la base de datos propia de resumen-api (RESUMEN_DB, usuario RESUMEN_DB_USER; en una
+  # instalación anterior mueve allí sus datos) y queda sano; después copia las dos bases de datos al momento y cada
+  # COPIAS_INTERVALO_HORAS horas en el volumen copias-bd, donde se conservan COPIAS_DIAS días
+  # (postgres/*.sh; restauración: scripts/restaurar-copia.sh).
+  postgres-admin:
+    image: postgres:16.14
+    container_name: prescripcion-postgres-admin
+    entrypoint: ["bash", "/postgres-admin/admin.sh"]
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-prescripcion}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env}
+      POSTGRES_DB: ${POSTGRES_DB:-prescripcion}
+      RESUMEN_DB: ${RESUMEN_DB:-resumenes}
+      RESUMEN_DB_USER: ${RESUMEN_DB_USER:-resumenes}
+      RESUMEN_DB_PASSWORD: ${RESUMEN_DB_PASSWORD:?Define RESUMEN_DB_PASSWORD en .env}
+      COPIAS_INTERVALO_HORAS: ${COPIAS_INTERVALO_HORAS:-24}
+      COPIAS_DIAS: ${COPIAS_DIAS:-14}
+    volumes:
+      - ./postgres:/postgres-admin:ro
+      - copias-bd:/copias
+    healthcheck:
+      test: ["CMD", "test", "-f", "/tmp/bases-preparadas"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # ---- Mejora 13.8: aplicaciones en contenedores (perfil "apps") ----------------------------------------
+  # Mismas variables de .env que en local, salvo las direcciones, que pasan a ser los nombres de servicio
+  # de la red de Compose. Logs en JSON (formato ECS) por la salida estándar, listos para un recolector
+  # centralizado (docker compose logs, driver de logging, Filebeat/Fluent Bit...).
+
+  resumen-api:
+    profiles: ["apps"]
+    build:
+      context: ./resumen-api
+    image: prescripcion/resumen-api:1.0.0-SNAPSHOT
+    container_name: prescripcion-resumen-api
+    ports:
+      - "127.0.0.1:9091:9091"
+    env_file: .env
+    environment:
+      # Mejora 19: su propia base de datos, con su usuario (RESUMEN_DB_USER y RESUMEN_DB_PASSWORD de .env)
+      RESUMEN_DB_URL: jdbc:postgresql://postgres:5432/${RESUMEN_DB:-resumenes}
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+      # Mejora 17: trazas hacia Tempo (perfil observabilidad) si TRAZAS_EXPORTAR=true en .env
+      OTLP_TRAZAS_URL: http://tempo:4318/v1/traces
+    depends_on:
+      postgres-admin:
+        condition: service_healthy
+
+  app-web:
+    profiles: ["apps"]
+    build:
+      context: .
+      dockerfile: app-web/Dockerfile
+    image: prescripcion/app-web:1.0.0-SNAPSHOT
+    container_name: prescripcion-app-web
+    ports:
+      - "127.0.0.1:9090:9090"
+    env_file: .env
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-prescripcion}
+      KAFKA_BOOTSTRAP: kafka:29092
+      KIE_SERVER_URL: http://kie:8080/kie-server/services/rest/server
+      RESUMEN_API_URL: http://resumen-api:9091
+      # Los enlaces de los correos se abren desde el navegador del paciente, no desde la red de Compose
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:9090}
+      # Modo oidc: el navegador va a Keycloak por el proxy y app-web por la red interna
+      KEYCLOAK_URL_PUBLICA: https://${DOMINIO:-localhost}/auth
+      KEYCLOAK_URL_INTERNA: http://keycloak:8080/auth
+      # Detrás del proxy: aplica X-Forwarded-For/Proto (IP real del cliente, https en redirecciones y cookie Secure)
+      SERVER_FORWARD_HEADERS_STRATEGY: native
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+      # Mejora 17: trazas hacia Tempo (perfil observabilidad) si TRAZAS_EXPORTAR=true en .env
+      OTLP_TRAZAS_URL: http://tempo:4318/v1/traces
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      # app-web arranca sin KIE Server (lo contacta en cada petición); su estado se ve en /actuator/health
+      kie:
+        condition: service_started
+      resumen-api:
+        condition: service_started
+
+  # ---- Proxy inverso HTTPS delante de app-web (perfil "apps") ---------------------------------------
+  # Certificado de la autoridad local de Caddy para DOMINIO=localhost; de Let's Encrypt para un dominio
+  # público. Su raíz se exporta con: docker compose exec proxy cat /data/caddy/pki/authorities/local/root.crt
+  proxy:
+    profiles: ["apps"]
+    image: caddy:2.11.9-alpine
+    container_name: prescripcion-proxy
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"   # HTTP/3
+    environment:
+      DOMINIO: ${DOMINIO:-localhost}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      app-web:
+        condition: service_started
+
+  # ---- Keycloak: proveedor de identidad (perfil "keycloak", modo SEGURIDAD_MODO=oidc) ------------------
+  # Realm prescripcion importado de keycloak/realm-prescripcion.json (secretos y contraseñas desde .env). Modo
+  # desarrollo (base de datos interna). El navegador entra por el proxy (https://localhost/auth, el emisor de los
+  # tokens) y app-web y KIE Server por la red interna (http://keycloak:8080/auth).
+  keycloak:
+    profiles: ["keycloak"]
+    image: quay.io/keycloak/keycloak:26.8.2
+    container_name: prescripcion-keycloak
+    # Dirección pública fija (el emisor de todos los tokens, también los que se piden por la red interna, que se
+    # admite con hostname-backchannel-dynamic)
+    command: ["start-dev", "--import-realm", "--http-relative-path=/auth", "--proxy-headers=xforwarded",
+              "--hostname=https://${DOMINIO:-localhost}/auth", "--hostname-backchannel-dynamic=true"]
+    ports:
+      - "127.0.0.1:8180:8080"   # consola de administración: http://localhost:8180/auth/admin
+    env_file: .env
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-cambia_esto}
+    volumes:
+      - ./keycloak/realm-prescripcion.json:/opt/keycloak/data/import/realm-prescripcion.json:ro
+    healthcheck:
+      # La imagen no trae curl: petición HTTP con /dev/tcp de bash al realm importado
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /auth/realms/prescripcion HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q public_key <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  # ---- Mejora 17: observabilidad (perfil "observabilidad", junto con el perfil "apps") ------------------------
+  # Métricas (Prometheus lee app-web, resumen-api y el motor de KIE Server), trazas (las apps las envían por OTLP a
+  # Tempo con TRAZAS_EXPORTAR=true), logs (Alloy lee los de los contenedores y los guarda en Loki) y paneles (Grafana,
+  # http://localhost:3000, usuario admin y GRAFANA_ADMIN_PASSWORD). Configuración en observabilidad/.
+  prometheus:
+    profiles: ["observabilidad"]
+    image: prom/prometheus:v3.16.0
+    container_name: prescripcion-prometheus
+    ports:
+      - "127.0.0.1:9099:9090"
+    environment:
+      METRICAS_TOKEN: ${METRICAS_TOKEN:-}
+      KIE_USER: ${KIE_USER:-wbadmin}
+      KIE_PASSWORD: ${KIE_PASSWORD:-wbadmin}
+    # Prometheus no lee variables de entorno en su configuración: el token y la contraseña de KIE van a ficheros
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        mkdir -p /tmp/secretos &&
+        printf '%s' "$$METRICAS_TOKEN" > /tmp/secretos/metricas-token &&
+        printf '%s' "$$KIE_PASSWORD" > /tmp/secretos/kie-password &&
+        sed "s/__KIE_USER__/$$KIE_USER/" /etc/prometheus/prometheus.yml > /tmp/prometheus.yml &&
+        exec /bin/prometheus --config.file=/tmp/prometheus.yml --storage.tsdb.path=/prometheus
+        --storage.tsdb.retention.time=7d --enable-feature=exemplar-storage
+    volumes:
+      - ./observabilidad/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+
+  loki:
+    profiles: ["observabilidad"]
+    image: grafana/loki:3.7.11
+    container_name: prescripcion-loki
+    command: ["-config.file=/etc/loki/loki.yml"]
+    ports:
+      - "127.0.0.1:3100:3100"
+    volumes:
+      - ./observabilidad/loki/loki.yml:/etc/loki/loki.yml:ro
+      - loki-data:/loki
+
+  tempo:
+    profiles: ["observabilidad"]
+    image: grafana/tempo:2.10.10
+    container_name: prescripcion-tempo
+    command: ["-config.file=/etc/tempo/tempo.yml"]
+    ports:
+      - "127.0.0.1:3200:3200"   # consultas (Grafana)
+      - "127.0.0.1:4318:4318"   # OTLP HTTP: trazas de las apps ejecutadas con Maven
+    volumes:
+      - ./observabilidad/tempo/tempo.yml:/etc/tempo/tempo.yml:ro
+      # Trazas en memoria; Tempo se ejecuta con el usuario 10001, que debe poder escribir
+      - type: tmpfs
+        target: /var/tempo
+        tmpfs:
+          mode: 01777
+
+  alloy:
+    profiles: ["observabilidad"]
+    image: grafana/alloy:v1.22.0
+    container_name: prescripcion-alloy
+    # Lee los logs por la API de Docker (socket en solo lectura)
+    user: root
+    command: ["run", "--server.http.listen-addr=0.0.0.0:12345", "--storage.path=/var/lib/alloy/data",
+              "/etc/alloy/config.alloy"]
+    volumes:
+      - ./observabilidad/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      loki:
+        condition: service_started
+
+  grafana:
+    profiles: ["observabilidad"]
+    image: grafana/grafana:13.3.2
+    container_name: prescripcion-grafana
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-cambia_esto}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/paneles/prescripcion.json
+    volumes:
+      - ./observabilidad/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observabilidad/grafana/paneles:/etc/grafana/paneles:ro
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      prometheus:
+        condition: service_started
+      loki:
+        condition: service_started
+      tempo:
+        condition: service_started
+
+volumes:
+  postgres-data:
+  copias-bd:
+  caddy-data:
+  caddy-config:
+  prometheus-data:
+  loki-data:
+  grafana-data:

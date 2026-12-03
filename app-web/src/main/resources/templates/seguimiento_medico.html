@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Seguimiento médico')}"></head>
+<body>
+<main class="contenedor">
+    <header th:replace="~{fragments :: cabecera('Seguimiento médico', |Instancia ${tarea.processInstanceId} · Tarea ${tarea.id} · ${tarea.paciente}|)}"></header>
+    <div th:replace="~{fragments :: mensajes}"></div>
+
+    <section class="tarjeta bloque-info">
+        <h2>Paciente</h2>
+        <dl class="datos" th:if="${medica != null}">
+            <dt>Nombre</dt><dd th:text="|${medica.nombre} ${medica.apellidos}|"></dd>
+            <dt>Patologías</dt><dd th:text="${medica.patologias}"></dd>
+        </dl>
+        <p class="vacio" th:if="${medica == null}">Sin datos de la evaluación médica.</p>
+    </section>
+    <section th:replace="~{fragments :: seguimientoFisioLectura(${seguimientoAnterior})}"></section>
+
+    <section th:replace="~{fragments :: datosPrueba('seguimientoMedico')}"></section>
+
+    <form th:action="@{${accion}}" th:object="${seguimientoMedico}" method="post" id="formulario">
+        <section class="tarjeta">
+            <h2>Valoración médica</h2>
+            <div class="campo">
+                <label for="evolucionClinica">Evolución clínica</label>
+                <textarea th:field="*{evolucionClinica}" required></textarea>
+            </div>
+            <div class="campo">
+                <label for="nuevasContraindicaciones">Nuevas contraindicaciones</label>
+                <textarea th:field="*{nuevasContraindicaciones}"></textarea>
+            </div>
+            <div class="campo">
+                <label for="observaciones">Observaciones</label>
+                <textarea th:field="*{observaciones}"></textarea>
+            </div>
+        </section>
+
+        <section class="tarjeta">
+            <h2>Decisión médica</h2>
+            <div class="campo casilla">
+                <input type="checkbox" th:field="*{necesitaContinuar}">
+                <label th:for="${#ids.prev('necesitaContinuar')}">El paciente necesita continuar en seguimiento</label>
+            </div>
+            <p class="ayuda">Si no se marca, el proceso del paciente finaliza.</p>
+            <div data-controla="necesitaContinuar" data-mostrar-si="marcada">
+                <div class="campo casilla">
+                    <input type="checkbox" th:field="*{cambiaPrescripcion}">
+                    <label th:for="${#ids.prev('cambiaPrescripcion')}">Es necesario cambiar la prescripción</label>
+                </div>
+                <p class="ayuda">Si se marca, el proceso vuelve a la prescripción física; si no, continúa el seguimiento fisioterapéutico.</p>
+            </div>
+        </section>
+
+        <section th:replace="~{fragments :: accionesFormulario('Completar seguimiento médico')}"></section>
+    </form>
+</main>
+<script th:src="@{/js/datos-prueba.js}"></script>
+<script th:src="@{/js/formularios.js}"></script>
+</body>
+</html>

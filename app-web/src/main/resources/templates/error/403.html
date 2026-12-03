@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Acceso denegado')}"></head>
+<body>
+<main class="contenedor">
+    <header th:replace="~{fragments :: cabecera('403 · Acceso denegado', 'Esta sección corresponde a otro perfil profesional')}"></header>
+    <section class="tarjeta">
+        <div class="mensaje mensaje-error">No tienes permiso para acceder a esta página con tu perfil.</div>
+    </section>
+    <nav th:replace="~{fragments :: navegacion}"></nav>
+</main>
+</body>
+</html>

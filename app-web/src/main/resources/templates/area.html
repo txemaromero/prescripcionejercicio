@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments :: head(${area.titulo})}"></head>
+<body>
+<main class="contenedor">
+    <header th:replace="~{fragments :: cabecera(${area.titulo}, ${area.descripcion})}"></header>
+    <div th:replace="~{fragments :: mensajes}"></div>
+
+    <section class="tarjeta">
+        <h2>Acciones</h2>
+        <div class="acciones">
+            <a th:href="@{/tasks}" class="boton boton-primario">Ver mis tareas</a>
+            <form th:if="${area.ruta == 'medico'}" th:action="@{/start}" method="post">
+                <button type="submit" class="boton boton-primario">Iniciar nueva evaluación médica</button>
+            </form>
+            <form th:action="@{/logout}" method="post">
+                <button type="submit" class="boton boton-secundario">Cerrar sesión</button>
+            </form>
+        </div>
+    </section>
+
+    <section class="tarjeta bloque-info" th:if="${area.ruta == 'admin'}">
+        <h2>Áreas profesionales</h2>
+        <p>Como administrador puedes acceder a todas las áreas y abrir cualquier tarea del proceso.</p>
+        <div class="acciones">
+            <a th:href="@{/medico}" class="boton boton-secundario">Área del médico</a>
+            <a th:href="@{/fisio1}" class="boton boton-secundario">Fisioterapia · evaluación</a>
+            <a th:href="@{/fisio2}" class="boton boton-secundario">Fisioterapia · entrenamiento</a>
+        </div>
+        <h2>Administración</h2>
+        <div class="acciones">
+            <a th:href="@{/admin/usuarios}" class="boton boton-secundario">Gestión de usuarios</a>
+            <a th:href="@{/admin/catalogo}" class="boton boton-secundario">Catálogo de ejercicios</a>
+            <a th:href="@{/admin/auditoria}" class="boton boton-secundario">Auditoría</a>
+            <a th:href="@{/admin/auditoria(accion='TAREA_VENCIDA')}" class="boton boton-secundario">Tareas vencidas</a>
+            <a th:href="@{/admin/privacidad}" class="boton boton-secundario">Protección de datos</a>
+            <a th:href="@{/admin/indicadores}" class="boton boton-secundario">Indicadores</a>
+        </div>
+    </section>
+
+    <section class="tarjeta bloque-info">
+        <h2>Tareas de este perfil</h2>
+        <ul class="lista-ejercicios">
+            <li th:each="tipo : ${area.tareas}" th:text="${tipo.nombreVisible}">Tarea</li>
+        </ul>
+    </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Evaluación física')}"></head>
+<body>
+<main class="contenedor">
+    <header th:replace="~{fragments :: cabecera('Evaluación física', |Instancia ${tarea.processInstanceId} · Tarea ${tarea.id} · ${tarea.paciente}|)}"></header>
+    <div th:replace="~{fragments :: mensajes}"></div>
+
+    <div th:replace="~{fragments :: medicaCompleta(${medica})}"></div>
+
+    <section th:replace="~{fragments :: datosPrueba('evaluacionFisica')}"></section>
+
+    <form th:action="@{${accion}}" th:object="${evaluacionFisica}" method="post" id="formulario">
+        <section class="tarjeta">
+            <h2>Evaluación funcional</h2>
+            <div class="campo">
+                <label for="dolorEscala">Dolor (0-10)</label>
+                <input type="number" th:field="*{dolorEscala}" min="0" max="10" required>
+            </div>
+            <div class="campo">
+                <label for="limitacionFuncional">Limitación funcional</label>
+                <textarea th:field="*{limitacionFuncional}"></textarea>
+            </div>
+            <div class="campo">
+                <label for="rangoMovimiento">Rango de movimiento</label>
+                <textarea th:field="*{rangoMovimiento}"></textarea>
+            </div>
+            <div class="campo">
+                <label for="observacionesPostura">Observaciones de postura</label>
+                <textarea th:field="*{observacionesPostura}"></textarea>
+            </div>
+        </section>
+
+        <section class="tarjeta">
+            <h2>Capacidad y niveles físicos</h2>
+            <div class="campo">
+                <label for="nivelMovilidad">Movilidad</label>
+                <select th:field="*{nivelMovilidad}" required>
+                    <option value="">Selecciona una opción</option>
+                    <option th:each="n : ${nivelesFisicos}" th:value="${n}" th:text="${n.etiqueta}">Nivel</option>
+                </select>
+            </div>
+            <div class="campo">
+                <label for="equilibrio">Equilibrio</label>
+                <select th:field="*{equilibrio}" required>
+                    <option value="">Selecciona una opción</option>
+                    <option th:each="n : ${nivelesFisicos}" th:value="${n}" th:text="${n.etiqueta}">Nivel</option>
+                </select>
+            </div>
+            <div class="campo">
+                <label for="fuerzaGeneral">Fuerza general</label>
+                <select th:field="*{fuerzaGeneral}" required>
+                    <option value="">Selecciona una opción</option>
+                    <option th:each="n : ${nivelesFisicos}" th:value="${n}" th:text="${n.etiqueta}">Nivel</option>
+                </select>
+            </div>
+        </section>
+
+        <section class="tarjeta">
+            <h2>Recomendaciones</h2>
+            <div class="campo">
+                <label for="recomendacionesFisio">Recomendaciones del fisioterapeuta</label>
+                <textarea th:field="*{recomendacionesFisio}"></textarea>
+            </div>
+            <div class="campo">
+                <label for="comentarioFisioterapeuta">Comentario del fisioterapeuta</label>
+                <textarea th:field="*{comentarioFisioterapeuta}"></textarea>
+            </div>
+        </section>
+
+        <section th:replace="~{fragments :: accionesFormulario('Completar evaluación física')}"></section>
+    </form>
+
+    <!-- Mejora 10: ausencia del paciente -->
+    <section class="tarjeta no-imprimir" th:if="${accionAusencia != null}">
+        <h2>¿El paciente no acudió?</h2>
+        <p class="ayuda">Si no se presentó a la cita, registra la ausencia: la evaluación física queda en espera de una
+            nueva cita y recibirás la tarea «Reprogramar cita» para proponer otra fecha o cerrar el caso.</p>
+        <form th:action="@{${accionAusencia}}" method="post">
+            <div class="acciones">
+                <button type="submit" class="boton boton-secundario">Registrar que no acudió</button>
+            </div>
+        </form>
+    </section>
+</main>
+<script th:src="@{/js/datos-prueba.js}"></script>
+</body>
+</html>

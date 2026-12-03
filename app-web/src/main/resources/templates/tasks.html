@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Mis tareas')}"></head>
+<body>
+<main class="contenedor">
+    <header th:replace="~{fragments :: cabecera('Mis tareas', ${perfilActual != null ? perfilActual.titulo : null})}"></header>
+    <div th:replace="~{fragments :: mensajes}"></div>
+
+    <section class="tarjeta" th:each="categoria : ${categorias}">
+        <h2 th:text="${categoria.titulo}">Categoría</h2>
+        <p class="vacio" th:if="${categoria.vacia}" th:text="${categoria.mensajeVacio}">No hay tareas pendientes.</p>
+        <ul class="lista-tareas" th:unless="${categoria.vacia}">
+            <li th:each="tarea : ${categoria.tareas}">
+                <div>
+                    <div class="tarea-nombre" th:text="${tarea.nombre}">Tarea</div>
+                    <div class="tarea-detalle">
+                        Paciente: <span th:text="${tarea.paciente}">Paciente</span>
+                        · Instancia <span th:text="${tarea.processInstanceId}">1</span>
+                        · Tarea <span th:text="${tarea.id}">1</span>
+                    </div>
+                    <span class="estado" th:text="${tarea.estadoLegible}">Pendiente</span>
+                </div>
+                <a th:href="@{${tarea.urlAbrir}}" class="boton boton-primario" th:text="${tarea.tipo.textoBoton}">Abrir</a>
+            </li>
+        </ul>
+    </section>
+
+    <nav th:replace="~{fragments :: navegacion}"></nav>
+</main>
+</body>
+</html>

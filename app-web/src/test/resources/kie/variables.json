@@ -1,0 +1,33 @@
+{
+  "evaluacionMedica" : {
+  "es.prescripcionejercicio.EvaluacionMedica" : {
+    "nombre" : "Lucía",
+    "apellidos" : "Martínez García",
+    "edad" : 45,
+    "email" : "paciente@example.com",
+    "patologias" : null,
+    "peso" : 72.5,
+    "altura" : 168.0,
+    "tensionArterial" : null,
+    "frecuenciaCardiacaReposo" : null,
+    "medicacionActual" : null,
+    "nivelActividad" : {
+      "es.prescripcionejercicio.NivelActividad" : "MODERADO"
+    },
+    "riesgoCardiovascular" : {
+      "es.prescripcionejercicio.RiesgoCardiovascular" : "BAJO"
+    },
+    "dolorActual" : null,
+    "zonaDolor" : null,
+    "contraindicaciones" : null,
+    "objetivoPrincipal" : {
+      "es.prescripcionejercicio.ObjetivoPrincipal" : "FUERZA"
+    },
+    "necesitaRevisionFisio" : true,
+    "fechaCitaFisio" : "2030-05-14T10:30"
+  }
+},
+  "plazoRecordatorioCita" : "R2/P3D",
+  "plazoTareaVencida" : "P5D",
+  "initiator" : "wbadmin"
+}

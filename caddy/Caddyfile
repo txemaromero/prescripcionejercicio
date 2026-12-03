@@ -1,0 +1,15 @@
+# Proxy inverso HTTPS delante de app-web (perfil «apps» de docker-compose.yml).
+# Con DOMINIO=localhost (por defecto) Caddy firma el certificado con su propia autoridad local; con un dominio
+# público lo obtiene de Let's Encrypt (los puertos 80 y 443 deben ser accesibles desde Internet).
+# El puerto 80 solo redirige a HTTPS. Caddy añade X-Forwarded-For/Proto/Host y app-web los aplica
+# (SERVER_FORWARD_HEADERS_STRATEGY=native): redirecciones con https, cookie de sesión Secure e IP real del cliente.
+{$DOMINIO:localhost} {
+	encode zstd gzip
+	# Keycloak (perfil keycloak): páginas de login del proveedor de identidad
+	handle /auth/* {
+		reverse_proxy keycloak:8080
+	}
+	handle {
+		reverse_proxy app-web:9090
+	}
+}

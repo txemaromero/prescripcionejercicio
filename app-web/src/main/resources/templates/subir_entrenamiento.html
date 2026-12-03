@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Subir entrenamiento')}"></head>
+<body>
+<main class="contenedor">
+    <header th:replace="~{fragments :: cabecera('Subir entrenamiento', |Instancia ${tarea.processInstanceId} · Tarea ${tarea.id} · ${tarea.paciente}|)}"></header>
+    <div th:replace="~{fragments :: mensajes}"></div>
+
+    <section class="tarjeta bloque-info">
+        <h2>Revisión antes de publicar</h2>
+        <p>Comprueba el plan. Al publicarlo se genera el resumen para el paciente, que podrá consultarlo
+            mediante un enlace con token y guardarlo como PDF.</p>
+    </section>
+
+    <section th:replace="~{fragments :: planLectura('Plan de entrenamiento', ${plan}, ${prescripcion}, ${ejerciciosPlan})}"></section>
+
+    <form th:action="@{${accion}}" method="post" id="formulario" data-envio-unico>
+        <section th:replace="~{fragments :: accionesFormulario('Publicar entrenamiento')}"></section>
+    </form>
+</main>
+<script th:src="@{/js/formularios.js}"></script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+# Secretos y configuración local
+.env
+
+# Documentos locales de consulta (nunca se suben al repositorio remoto)
+/docs/
+# Vídeo de la demostración (en el repositorio solo va demo.webp)
+/demo.mp4
+
+# Correos capturados por el sumidero SMTP en la verificación E2E en contenedores
+scripts/e2e/salida/
+
+# Maven
+target/
+**/.mvn/wrapper/maven-wrapper.jar
+dependency-reduced-pom.xml
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+.factorypath
+
+# Sistema / logs
+.DS_Store
+Thumbs.db
+*.log

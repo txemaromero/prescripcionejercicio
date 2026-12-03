@@ -1,0 +1,33 @@
+{
+  "type" : "SUCCESS",
+  "msg" : "Info for container exercise-prescription_1.0.0-SNAPSHOT",
+  "result" : {
+    "kie-container" : {
+      "container-id" : "exercise-prescription_1.0.0-SNAPSHOT",
+      "release-id" : {
+        "group-id" : "es.prescripcionejercicio",
+        "artifact-id" : "exercise-prescription",
+        "version" : "1.0.0-SNAPSHOT"
+      },
+      "resolved-release-id" : {
+        "group-id" : "es.prescripcionejercicio",
+        "artifact-id" : "exercise-prescription",
+        "version" : "1.0.0-SNAPSHOT"
+      },
+      "status" : "STARTED",
+      "scanner" : {
+        "status" : "DISPOSED",
+        "poll-interval" : null
+      },
+      "config-items" : [ ],
+      "messages" : [ {
+        "severity" : "INFO",
+        "timestamp" : {
+  "java.util.Date" : 1796119450097
+},
+        "content" : [ "Container exercise-prescription_1.0.0-SNAPSHOT successfully created with module es.prescripcionejercicio:exercise-prescription:1.0.0-SNAPSHOT." ]
+      } ],
+      "container-alias" : null
+    }
+  }
+}

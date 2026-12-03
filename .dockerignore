@@ -1,0 +1,15 @@
+# Contexto de la imagen de app-web (raíz del repositorio): solo hacen falta los fuentes de proceso-bpmn y app-web
+**/target
+.git
+.env
+docs
+caddy
+kie
+keycloak
+scripts
+resumen-api
+estudios
+observabilidad
+postgres
+**/*.log
+demo.*
